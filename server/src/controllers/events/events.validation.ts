@@ -1,0 +1,29 @@
+
+import { z } from "zod";
+
+export const eventIdSchema = z.string().uuid("Invalid event ID");
+
+export const updateEventSchema = z
+  .object({
+    eventCode: z.string().trim().min(1).optional(),
+    name: z.string().trim().min(1).optional(),
+    venue: z.string().trim().min(1).optional(),
+    category: z.string().trim().min(1).optional(),
+
+    dateTime: z.coerce.date().optional(),
+
+    city: z.string().trim().min(1).optional(),
+    state: z.string().trim().min(1).optional(),
+    country: z.string().trim().min(1).optional(),
+
+    ticketPrice: z.number().finite().nonnegative().optional(),
+
+    totalSeats: z.number().int().positive().optional(),
+  })
+  .strict()
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    { message: "At least one field is required" }
+  );
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

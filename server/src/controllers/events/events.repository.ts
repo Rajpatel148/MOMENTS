@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../../utils/prismaInstance";
-
+import { UpdateEventInput } from "./events.validation";
 interface GetEventsParams  {
   page: number;
   limit: number;
@@ -156,4 +156,80 @@ export const searchEvents = async (params: EventSearchParams) => {
       totalPages: Math.ceil(total / limit),
     },
   };
+};
+
+
+
+
+export const updateEvent = async (
+  eventId: string,
+  data: UpdateEventInput
+) => {
+  return prisma.$transaction(
+    async (tx) => {
+      const existingEvent = await tx.event.findUnique({
+        where: { id: eventId },
+      });
+
+      if (!existingEvent) {
+        return null;
+      }
+
+      const bookedSeats =
+        existingEvent.totalSeats - existingEvent.availableSeats;
+
+      // Only calculate new availability if capacity is changed.
+      let availableSeats = existingEvent.availableSeats;
+
+      if (data.totalSeats !== undefined) {
+        if (data.totalSeats < bookedSeats) {
+          throw new Error("CAPACITY_BELOW_BOOKED_SEATS");
+        }
+
+        availableSeats = data.totalSeats - bookedSeats;
+      }
+
+      const updateData: Prisma.EventUpdateInput = {
+        ...(data.eventCode !== undefined && {
+          eventCode: data.eventCode,
+        }),
+        ...(data.name !== undefined && {
+          name: data.name,
+        }),
+        ...(data.venue !== undefined && {
+          venue: data.venue,
+        }),
+        ...(data.category !== undefined && {
+          category: data.category,
+        }),
+        ...(data.dateTime !== undefined && {
+          dateTime: data.dateTime,
+        }),
+        ...(data.city !== undefined && {
+          city: data.city,
+        }),
+        ...(data.state !== undefined && {
+          state: data.state,
+        }),
+        ...(data.country !== undefined && {
+          country: data.country,
+        }),
+        ...(data.ticketPrice !== undefined && {
+          ticketPrice: new Prisma.Decimal(data.ticketPrice),
+        }),
+        ...(data.totalSeats !== undefined && {
+          totalSeats: data.totalSeats,
+          availableSeats,
+        }),
+      };
+
+      return tx.event.update({
+        where: { id: eventId },
+        data: updateData,
+      });
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    }
+  );
 };

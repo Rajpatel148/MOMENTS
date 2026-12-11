@@ -223,3 +223,22 @@ export const searchEvents: RequestHandler<unknown, ApiResponse> = async (
     respondWithServiceError(res, error, "searching events");
   }
 };
+
+export const updateEvent: RequestHandler<
+  { id: string },
+  ApiResponse,
+  unknown
+> = async (req, res) => {
+  try {
+    const updatedEvent = await eventService.updateEvent(
+      req.params.id,
+      req.body
+    );
+
+    res
+      .status(200)
+      .json(createResponse(true, "Event updated successfully", updatedEvent));
+  } catch (error) {
+    respondWithServiceError(res, error, "updating event");
+  }
+};

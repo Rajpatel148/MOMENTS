@@ -1,5 +1,9 @@
-
+import {
+  eventIdSchema,
+  updateEventSchema,
+} from "./events.validation";
 import * as eventRepository from "./events.repository";
+import { Prisma } from "@prisma/client";
 
 interface GetEventsInput  {
   page: number;
@@ -199,4 +203,79 @@ export const searchEvents = async (input: SearchEventsInput) => {
     ...filters,
     includePastEvents: role === "ADMIN",
   });
+};
+
+
+
+
+
+export const updateEvent = async (
+  eventId: string,
+  input: unknown
+) => {
+  // Validate the event database ID (UUID).
+  const idResult = eventIdSchema.safeParse(eventId);
+
+  if (!idResult.success) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  // Validate update fields.
+  const inputResult = updateEventSchema.safeParse(input);
+
+  if (!inputResult.success) {
+    throw new AppError(
+      inputResult.error.issues[0]?.message ?? "Invalid update data",
+      400
+    );
+  }
+
+  try {
+    const updatedEvent = await eventRepository.updateEvent(
+      idResult.data,
+      inputResult.data
+    );
+
+    if (!updatedEvent) {
+      throw new AppError("Event not found", 404);
+    }
+
+    return updatedEvent;
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "CAPACITY_BELOW_BOOKED_SEATS"
+    ) {
+      throw new AppError(
+        "Total seats cannot be less than already-booked seats",
+        400
+      );
+    }
+
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new AppError(
+        "An event with this eventCode already exists",
+        409
+      );
+    }
+
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2034"
+    ) {
+      throw new AppError(
+        "Event update conflicted with another transaction. Please retry.",
+        409
+      );
+    }
+
+    throw error;
+  }
 };
