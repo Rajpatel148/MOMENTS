@@ -3,7 +3,7 @@
     "target": "ES6",
     "module": "commonjs",
     "types": [
-      "node"
+      "node","jest"
     ],
     "outDir": "./dist",
     "rootDir": ".",
@@ -14,7 +14,8 @@
   },
   "include": [
     "src/**/*.ts",
-    "prisma.config.ts"
+    "prisma.config.ts",
+    "tests/**/*.ts"
   ],
   "exclude": [
     "node_modules",
