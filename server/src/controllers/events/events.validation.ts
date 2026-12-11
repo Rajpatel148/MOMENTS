@@ -27,3 +27,18 @@ export const updateEventSchema = z
   );
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+
+
+export const bookEventSchema = z.object({
+  tickets: z
+    .number({
+      error: (issue) =>
+        issue.input === undefined
+          ? "Number of tickets is required"
+          : "Tickets must be a number",
+    })
+    .int("Tickets must be an integer")
+    .positive("Tickets must be greater than zero"),
+}).strict();
+

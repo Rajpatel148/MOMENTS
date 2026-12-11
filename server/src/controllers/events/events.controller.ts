@@ -1,4 +1,4 @@
-import { NextFunction, Request, RequestHandler, Response } from "express";
+import { Request, RequestHandler, Response } from "express";
 
 import { ApiResponse, createResponse } from "../../utils/apiResponse";
 import prisma from "../../utils/prismaInstance";
@@ -257,5 +257,23 @@ export const deleteEvent: RequestHandler<
       .json(createResponse(true, "Event deleted successfully", deleteEvent));
   } catch (error) {
     respondWithServiceError(res, error, "deleting event");
+  }
+};
+
+export const bookEvent: RequestHandler<
+  { id: string },
+  ApiResponse,
+  unknown
+> = async (req, res) => {
+  const userId = (req as typeof req & { user: AuthenticatedUser }).user.id;
+
+  try {
+    const result = await eventService.bookEvent(req.params.id, userId, req.body);
+
+    res
+      .status(201)
+      .json(createResponse(true, "Tickets booked successfully", result));
+  } catch (error) {
+    respondWithServiceError(res, error, "booking tickets");
   }
 };

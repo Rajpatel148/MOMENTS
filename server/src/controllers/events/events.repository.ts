@@ -251,3 +251,77 @@ export const findEventById = async (eventId: string) => {
     where: { id: eventId },
   });
 };
+
+export const bookEvent = async (
+  eventId: string,
+  userId: string,
+  tickets: number
+) => {
+  return prisma.$transaction(
+    async (tx) => {
+      const event = await tx.event.findUnique({
+        where: { id: eventId },
+      });
+
+      if (!event) {
+        return { type: "NOT_FOUND" as const };
+      }
+
+      if (event.dateTime <= new Date()) {
+        return { type: "PAST_EVENT" as const };
+      }
+
+      // Atomic seat reservation.
+      const seatUpdate = await tx.event.updateMany({
+        where: {
+          id: eventId,
+          availableSeats: {
+            gte: tickets,
+          },
+          dateTime: {
+            gt: new Date(),
+          },
+        },
+        data: {
+          availableSeats: {
+            decrement: tickets,
+          },
+        },
+      });
+
+      if (seatUpdate.count === 0) {
+        return { type: "INSUFFICIENT_SEATS" as const };
+      }
+
+      const unitPrice = new Prisma.Decimal(event.ticketPrice);
+      const totalPrice = unitPrice.mul(tickets);
+
+      const booking = await tx.booking.create({
+        data: {
+          userId,
+          eventId,
+          tickets,
+          unitPrice,
+          totalPrice,
+          status: "CONFIRMED",
+        },
+      });
+
+      const updatedEvent = await tx.event.findUniqueOrThrow({
+        where: { id: eventId },
+        select: {
+          availableSeats: true,
+        },
+      });
+
+      return {
+        type: "SUCCESS" as const,
+        booking,
+        availableSeats: updatedEvent.availableSeats,
+      };
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    }
+  );
+};

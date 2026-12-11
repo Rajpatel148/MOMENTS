@@ -1,4 +1,5 @@
 import {
+  bookEventSchema,
   eventIdSchema,
   updateEventSchema,
 } from "./events.validation";
@@ -329,3 +330,68 @@ export const deleteEvent = async (eventId: string) => {
   }
 };
 
+
+export const bookEvent = async (
+  eventId: string,
+  userId: string,
+  body: unknown
+) => {
+  // Validate Event UUID.
+  const idResult = eventIdSchema.safeParse(eventId);
+
+  if (!idResult.success) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  // Validate request body.
+  const bodyResult = bookEventSchema.safeParse(body);
+
+  if (!bodyResult.success) {
+    throw new AppError(
+      bodyResult.error.issues[0]?.message || "Invalid booking details",
+      400
+    );
+  }
+
+  try {
+    const result = await eventRepository.bookEvent(
+      idResult.data,
+      userId,
+      bodyResult.data.tickets
+    );
+
+    switch (result.type) {
+      case "NOT_FOUND":
+        throw new AppError("Event not found", 404);
+
+      case "PAST_EVENT":
+        throw new AppError("Cannot book tickets for a past event", 400);
+
+      case "INSUFFICIENT_SEATS":
+        throw new AppError("Not enough seats available", 409);
+
+      case "SUCCESS":
+        return {
+          booking: result.booking,
+          availableSeats: result.availableSeats,
+        };
+    }
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    // Concurrent transactions may conflict at Serializable isolation.
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2034"
+    ) {
+      throw new AppError(
+        "Booking could not be completed due to a concurrent update. Please try again.",
+        409
+      );
+    }
+
+    throw error;
+  }
+};

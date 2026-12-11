@@ -1,12 +1,17 @@
 import { Router } from "express";
 import {
+  bookEvent,
   createEvent,
   deleteEvent,
   getUpcomingEvents,
   searchEvents,
   updateEvent,
 } from "../controllers/events/events.controller";
-import { requireAdmin, requireAuth } from "../middleware/auth.middleware";
+import {
+  requireAdmin,
+  requireAuth,
+  requireUser,
+} from "../middleware/auth.middleware";
 
 const router = Router();
 
@@ -14,6 +19,7 @@ const router = Router();
 router.use(requireAuth);
 router.get("/search", searchEvents);
 router.get("/", getUpcomingEvents);
+router.post("/:id/book", requireUser, bookEvent);
 
 // Admin Only routes
 router.use(requireAdmin);

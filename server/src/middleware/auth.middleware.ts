@@ -80,3 +80,19 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
 
   next();
 };
+
+export const requireUser: RequestHandler = (req, res, next) => {
+  const user = (req as AuthenticatedRequest).user;
+
+  if (!user) {
+    res.status(401).json(createResponse(false, "Authentication required", null));
+    return;
+  }
+
+  if (user.role !== "USER") {
+    res.status(403).json(createResponse(false, "User access required", null));
+    return;
+  }
+
+  next();
+};
