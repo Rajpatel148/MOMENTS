@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
+import routes from "./routes/index";
 import { createResponse } from "./utils/apiResponse";
 const app = express();
 
@@ -40,6 +41,7 @@ app.get("/health", (req, res) => {
     .json(createResponse(true, "Server is still healthly and running", null));
 });
 
+app.use("/api", routes);
 
 app.use((req, res) => {
   res.status(404).json(createResponse(false, req.url + " Not Found", null));
