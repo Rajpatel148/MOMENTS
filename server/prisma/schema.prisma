@@ -1,0 +1,109 @@
+generator client {
+provider = "prisma-client-js"
+}
+
+datasource db {
+provider = "postgresql"
+}
+
+// ------------------------------------
+// ENUMS
+// ------------------------------------
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+// ------------------------------------
+// USER MODEL
+// ------------------------------------
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(USER)
+
+  // User location
+  city      String?
+  state     String?
+  country   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings  Booking[]
+
+  @@index([city, state, country])
+  @@map("users")
+}
+
+// ------------------------------------
+// EVENT MODEL
+// ------------------------------------
+
+model Event {
+  id              String   @id @default(uuid()) @db.Uuid
+  eventCode       String   @unique
+  name            String
+  venue           String
+  category        String
+  dateTime        DateTime
+
+  // Event location
+  city            String
+  state           String
+  country         String
+
+  ticketPrice     Decimal  @db.Decimal(10, 2)
+
+  totalSeats      Int
+  availableSeats  Int
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  bookings        Booking[]
+
+  @@index([dateTime])
+  @@index([category])
+  @@index([city, state, country])
+  @@map("events")
+}
+
+// ------------------------------------
+// BOOKING MODEL
+// ------------------------------------
+
+model Booking {
+  id         String        @id @default(uuid()) @db.Uuid
+
+  userId     String        @db.Uuid
+  eventId    String        @db.Uuid
+
+  tickets    Int
+
+  unitPrice  Decimal       @db.Decimal(10, 2)
+  totalPrice Decimal       @db.Decimal(10, 2)
+
+  bookedAt   DateTime      @default(now())
+  status     BookingStatus @default(CONFIRMED)
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event      Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt])
+  @@index([eventId])
+  @@index([status])
+  @@map("bookings")
+}
+
+
+
