@@ -3,9 +3,12 @@ import { RequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
-import { ApiResponse, createResponse } from "../utils/apiResponse";
-import prisma from "../utils/prismaInstance";
+import { ApiResponse, createResponse } from "@/utils/apiResponse";
+import { AppError } from "@/utils/AppError";
+import prisma from "@/utils/prismaInstance";
 import jwt from "jsonwebtoken";
+import { createHash } from "node:crypto";
+import * as authService from "./auth.service";
 
 const JWT_SECRET = process.env.JWT_SECRET || "raj";
 
@@ -248,6 +251,85 @@ export const login: RequestHandler<
     console.error("Login Controller Error:", error);
     res.status(500).json(
       createResponse(false, "Something went wrong while logging in", null),
+    );
+  }
+};
+
+export const logout: RequestHandler = async (req, res) => {
+  const authorization = req.header("authorization");
+  const match = authorization?.match(/^Bearer\s+(.+)$/i);
+
+  if (!match) {
+    res.status(401).json(createResponse(false, "Authentication required", null));
+    return;
+  }
+
+  try {
+    const payload = jwt.decode(match[1]);
+    const expiresAt =
+      !payload || typeof payload === "string" || typeof payload.exp !== "number"
+        ? null
+        : new Date(payload.exp * 1000);
+    const tokenHash = createHash("sha256").update(match[1]).digest("hex");
+
+    await prisma.revokedToken.upsert({
+      where: { tokenHash },
+      create: {
+        tokenHash,
+        expiresAt,
+      },
+      update: {},
+    });
+
+    res.status(200).json(
+      createResponse(true, "Logged out successfully", null),
+    );
+  } catch (error) {
+    console.error("Logout Controller Error:", error);
+    res.status(500).json(
+      createResponse(false, "Something went wrong while logging out", null),
+    );
+  }
+};
+
+
+
+
+export const updateAccount: RequestHandler<
+  unknown,
+  ApiResponse,
+  unknown
+> = async (req, res) => {
+  const userId = (req as typeof req & { user: { id: string } }).user.id;
+
+  try {
+    const updatedUser = await authService.updateAccount(
+      userId,
+      req.body,
+    );
+
+    res.status(200).json(
+      createResponse(
+        true,
+        "Account details updated successfully",
+        { user: updatedUser },
+      ),
+    );
+  } catch (error) {
+    if (error instanceof AppError) {
+      res
+        .status(error.statusCode)
+        .json(createResponse(false, error.message, null));
+      return;
+    }
+
+    console.error("Update Account Controller Error:", error);
+    res.status(500).json(
+      createResponse(
+        false,
+        "Something went wrong while updating account details",
+        null,
+      ),
     );
   }
 };

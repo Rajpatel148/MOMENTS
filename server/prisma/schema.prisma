@@ -105,5 +105,13 @@ model Booking {
   @@map("bookings")
 }
 
+model RevokedToken {
+  tokenHash String   @id
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
 
 

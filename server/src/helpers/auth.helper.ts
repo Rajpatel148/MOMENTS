@@ -29,7 +29,7 @@ const createTestAccount = async (role: UserRole) => {
     { expiresIn: "7d" },
   );
 
-  return { user, token };
+  return { ...user, token, user };
 };
 
 export const createTestAdmin = () => createTestAccount(UserRole.ADMIN);

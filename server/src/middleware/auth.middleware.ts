@@ -1,6 +1,7 @@
 import { Request, RequestHandler } from "express";
 import { UserRole } from "@prisma/client";
 import jwt from "jsonwebtoken";
+import { createHash } from "node:crypto";
 import prisma from "../utils/prismaInstance";
 import { createResponse } from "../utils/apiResponse";
 
@@ -39,6 +40,17 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   }
 
   try {
+    const tokenHash = createHash("sha256").update(match[1]).digest("hex");
+    const revokedToken = await prisma.revokedToken.findUnique({
+      where: { tokenHash },
+      select: { tokenHash: true },
+    });
+
+    if (revokedToken) {
+      res.status(401).json(createResponse(false, "Invalid authentication token", null));
+      return;
+    }
+
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
