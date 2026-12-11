@@ -242,11 +242,17 @@ describe("GET /api/bookings/me", () => {
     });
 
     it("should return the requested page and limit", async () => {
-      for (let i = 0; i < 12; i++) {
-        await createBooking(userId, {
+      const event = await createEvent();
+      await prisma.booking.createMany({
+        data: Array.from({ length: 12 }, (_, i) => ({
+          userId,
+          eventId: event.id,
+          tickets: 2,
+          unitPrice: 500,
+          totalPrice: 1000,
           bookedAt: new Date(Date.now() + i * 1000),
-        });
-      }
+        })),
+      });
 
       const response = await getMyBookings(
         userToken,

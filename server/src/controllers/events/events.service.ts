@@ -6,6 +6,7 @@ import {
 } from "./events.validation";
 import * as eventRepository from "./events.repository";
 import { Prisma } from "@prisma/client";
+import { AppError } from "../../utils/AppError";
 
 interface GetEventsInput  {
   page: number;
@@ -61,15 +62,6 @@ interface SearchEventsInput {
   role: "USER" | "ADMIN";
 }
 
-class AppError extends Error {
-  statusCode: number;
-
-  constructor(message: string, statusCode: number) {
-    super(message);
-    this.statusCode = statusCode;
-    this.name = "AppError";
-  }
-}
 
 const optionalString = (
   value: unknown,
