@@ -1,4 +1,4 @@
-import { Request, RequestHandler } from "express";
+import { Request, RequestHandler, Response } from "express";
 
 import { ApiResponse, createResponse } from "../../utils/apiResponse";
 import prisma from "../../utils/prismaInstance";
@@ -18,6 +18,34 @@ interface CreateEventRequest {
   ticketPrice?: number;
   totalSeats?: number;
 }
+
+const respondWithServiceError = (
+  res: Response<ApiResponse>,
+  error: unknown,
+  operation: string,
+): void => {
+  const serviceError = error as {
+    statusCode?: unknown;
+    message?: unknown;
+  };
+  const statusCode =
+    typeof serviceError.statusCode === "number" &&
+    Number.isInteger(serviceError.statusCode) &&
+    serviceError.statusCode >= 400 &&
+    serviceError.statusCode < 600
+      ? serviceError.statusCode
+      : 500;
+  const message =
+    statusCode !== 500 && typeof serviceError.message === "string"
+      ? serviceError.message
+      : `Something went wrong while ${operation}`;
+
+  if (statusCode === 500) {
+    console.error(`${operation} Controller Error:`, error);
+  }
+
+  res.status(statusCode).json(createResponse(false, message, null));
+};
 
 export const createEvent: RequestHandler<
   unknown,
@@ -163,26 +191,35 @@ export const getUpcomingEvents: RequestHandler<unknown, ApiResponse> = async (
       .status(200)
       .json(createResponse(true, "Events fetched successfully", result));
   } catch (error) {
-    const serviceError = error as {
-      statusCode?: unknown;
-      message?: unknown;
-    };
-    const statusCode =
-      typeof serviceError.statusCode === "number" &&
-      Number.isInteger(serviceError.statusCode) &&
-      serviceError.statusCode >= 400 &&
-      serviceError.statusCode < 600
-        ? serviceError.statusCode
-        : 500;
-    const message =
-      statusCode !== 500 && typeof serviceError.message === "string"
-        ? serviceError.message
-        : "Something went wrong while retrieving events";
+    respondWithServiceError(res, error, "retrieving events");
+  }
+};
 
-    if (statusCode === 500) {
-      console.error("Get Upcoming Events Controller Error:", error);
-    }
 
-    res.status(statusCode).json(createResponse(false, message, null));
+export const searchEvents: RequestHandler<unknown, ApiResponse> = async (
+  req,
+  res,
+) => {
+  const role = (req as Request & { user: AuthenticatedUser }).user.role;
+
+  try {
+    const result = await eventService.searchEvents({
+      name: req.query.name,
+      venue: req.query.venue,
+      category: req.query.category,
+      dateFrom: req.query.dateFrom,
+      dateTo: req.query.dateTo,
+      minPrice: req.query.minPrice,
+      maxPrice: req.query.maxPrice,
+      page: req.query.page,
+      limit: req.query.limit,
+      role,
+    });
+
+    res
+      .status(200)
+      .json(createResponse(true, "Events search completed successfully", result));
+  } catch (error) {
+    respondWithServiceError(res, error, "searching events");
   }
 };
