@@ -1,11 +1,22 @@
-import { RequestHandler } from "express";
+import { Request, RequestHandler } from "express";
+import { UserRole } from "@prisma/client";
 import jwt from "jsonwebtoken";
 import prisma from "../utils/prismaInstance";
 import { createResponse } from "../utils/apiResponse";
 
 const JWT_SECRET = process.env.JWT_SECRET || "raj";
 
-export const requireAdmin: RequestHandler = async (req, res, next) => {
+export interface AuthenticatedUser {
+  id: string;
+  role: UserRole;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+}
+
+type AuthenticatedRequest = Request & { user?: AuthenticatedUser };
+
+export const requireAuth: RequestHandler = async (req, res, next) => {
   const authorization = req.header("authorization");
   const match = authorization?.match(/^Bearer\s+(.+)$/i);
 
@@ -30,7 +41,13 @@ export const requireAdmin: RequestHandler = async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { role: true },
+      select: {
+        id: true,
+        role: true,
+        city: true,
+        state: true,
+        country: true,
+      },
     });
 
     if (!user) {
@@ -38,16 +55,28 @@ export const requireAdmin: RequestHandler = async (req, res, next) => {
       return;
     }
 
-    if (user.role !== "ADMIN") {
-      res.status(403).json(createResponse(false, "Admin access required", null));
-      return;
-    }
-
+    (req as AuthenticatedRequest).user = user;
     next();
   } catch (error) {
-    console.error("Admin Authentication Error:", error);
+    console.error("Authentication Error:", error);
     res.status(500).json(
       createResponse(false, "Something went wrong while authenticating", null),
     );
   }
+};
+
+export const requireAdmin: RequestHandler = (req, res, next) => {
+  const user = (req as AuthenticatedRequest).user;
+
+  if (!user) {
+    res.status(401).json(createResponse(false, "Authentication required", null));
+    return;
+  }
+
+  if (user.role !== "ADMIN") {
+    res.status(403).json(createResponse(false, "Admin access required", null));
+    return;
+  }
+
+  next();
 };
