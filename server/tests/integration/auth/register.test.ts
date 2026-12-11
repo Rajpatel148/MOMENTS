@@ -1,16 +1,26 @@
 
 import request from "supertest";
 import app from "../../../src/app";
+import prisma from "../../../src/utils/prismaInstance";
 
 describe("POST /api/auth/register", () => {
+  const testEmail = "registeruser@test.com";
 
+  beforeAll(async () => {
+    await prisma.user.deleteMany({ where: { email: testEmail } });
+  });
+
+  afterAll(async () => {
+    await prisma.user.deleteMany({ where: { email: testEmail } });
+    await prisma.$disconnect();
+  });
 
   it("should register a new user successfully", async () => {
     const response = await request(app)
       .post("/api/auth/register")
       .send({
         name: "Raj Patel",
-        email: "raj@example.com",
+        email: testEmail,
         password: "SecurePass123",
         city: "Ahmedabad",
         state: "Gujarat",
@@ -23,7 +33,7 @@ describe("POST /api/auth/register", () => {
 
     expect(response.body.data).toMatchObject({
       name: "Raj Patel",
-      email: "raj@example.com",
+      email: testEmail,
       role: "USER",
       city: "Ahmedabad",
       state: "Gujarat",
