@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   createEvent,
+  deleteEvent,
   getUpcomingEvents,
   searchEvents,
   updateEvent,
@@ -18,5 +19,6 @@ router.get("/", getUpcomingEvents);
 router.use(requireAdmin);
 router.post("/", createEvent);
 router.put("/:id", updateEvent);
+router.delete("/:id", deleteEvent);
 
 export default router;

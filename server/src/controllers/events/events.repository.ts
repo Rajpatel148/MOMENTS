@@ -233,3 +233,21 @@ export const updateEvent = async (
     }
   );
 };
+
+
+
+export const deleteEvent = async (eventId: string) => {
+
+  return prisma.event.delete({
+    where: {
+      id: eventId,
+    },
+  });
+};
+
+
+export const findEventById = async (eventId: string) => {
+  return prisma.event.findUnique({
+    where: { id: eventId },
+  });
+};

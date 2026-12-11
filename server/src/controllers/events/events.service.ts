@@ -279,3 +279,53 @@ export const updateEvent = async (
     throw error;
   }
 };
+
+
+
+export const deleteEvent = async (eventId: string) => {
+  const idResult = eventIdSchema.safeParse(eventId);
+
+  if (!idResult.success) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  try {
+    // Check whether the event exists.
+    const existingEvent = await eventRepository.findEventById(
+      idResult.data
+    );
+
+    if (!existingEvent) {
+      throw new AppError("Event not found", 404);
+    }
+
+    // Delete the event.
+    await eventRepository.deleteEvent(idResult.data);
+
+    return true;
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
+    ) {
+      throw new AppError(
+        "Cannot delete this event because bookings already exist",
+        409
+      );
+    }
+
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      throw new AppError("Event not found", 404);
+    }
+
+    throw error;
+  }
+};
+

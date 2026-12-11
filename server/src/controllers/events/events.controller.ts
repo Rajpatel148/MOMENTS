@@ -1,4 +1,4 @@
-import { Request, RequestHandler, Response } from "express";
+import { NextFunction, Request, RequestHandler, Response } from "express";
 
 import { ApiResponse, createResponse } from "../../utils/apiResponse";
 import prisma from "../../utils/prismaInstance";
@@ -195,7 +195,6 @@ export const getUpcomingEvents: RequestHandler<unknown, ApiResponse> = async (
   }
 };
 
-
 export const searchEvents: RequestHandler<unknown, ApiResponse> = async (
   req,
   res,
@@ -218,7 +217,9 @@ export const searchEvents: RequestHandler<unknown, ApiResponse> = async (
 
     res
       .status(200)
-      .json(createResponse(true, "Events search completed successfully", result));
+      .json(
+        createResponse(true, "Events search completed successfully", result),
+      );
   } catch (error) {
     respondWithServiceError(res, error, "searching events");
   }
@@ -232,7 +233,7 @@ export const updateEvent: RequestHandler<
   try {
     const updatedEvent = await eventService.updateEvent(
       req.params.id,
-      req.body
+      req.body,
     );
 
     res
@@ -240,5 +241,21 @@ export const updateEvent: RequestHandler<
       .json(createResponse(true, "Event updated successfully", updatedEvent));
   } catch (error) {
     respondWithServiceError(res, error, "updating event");
+  }
+};
+
+export const deleteEvent: RequestHandler<
+  { id: string },
+  ApiResponse,
+  unknown
+> = async (req, res) => {
+  try {
+    const deleteEvent = await eventService.deleteEvent(req.params.id);
+
+    res
+      .status(200)
+      .json(createResponse(true, "Event deleted successfully", deleteEvent));
+  } catch (error) {
+    respondWithServiceError(res, error, "deleting event");
   }
 };
