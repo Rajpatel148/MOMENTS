@@ -6,3 +6,5 @@ export const myBookingsQuerySchema = z
     limit: z.coerce.number().int().positive().max(100).default(10),
   })
   .strict();
+
+export const bookingIdSchema = z.string().uuid("Invalid booking ID");
