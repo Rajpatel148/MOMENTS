@@ -1,7 +1,7 @@
 
 import request from "supertest";
-import app from "../../../src/app";
-import prisma from "../../../src/utils/prismaInstance";
+import app from "../../src/app";
+import prisma from "../../src/utils/prismaInstance";
 
 describe("POST /api/auth/register", () => {
   const testEmail = "registeruser@test.com";

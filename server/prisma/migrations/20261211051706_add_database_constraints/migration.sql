@@ -1,4 +1,4 @@
--- This is an empty migration.ALTER TABLE "events"
+ALTER TABLE "events"
 ADD CONSTRAINT "events_seats_valid"
 CHECK (
     "totalSeats" >= 0
