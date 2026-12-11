@@ -268,12 +268,33 @@ export const bookEvent: RequestHandler<
   const userId = (req as typeof req & { user: AuthenticatedUser }).user.id;
 
   try {
-    const result = await eventService.bookEvent(req.params.id, userId, req.body);
+    const result = await eventService.bookEvent(
+      req.params.id,
+      userId,
+      req.body,
+    );
 
     res
       .status(201)
       .json(createResponse(true, "Tickets booked successfully", result));
   } catch (error) {
     respondWithServiceError(res, error, "booking tickets");
+  }
+};
+
+export const addSeats: RequestHandler<
+  { id: string },
+  ApiResponse,
+  unknown
+> = async (req, res) => {
+  try {
+    const eventId = req.params.id;
+
+    const updatedEvent = await eventService.addSeats(eventId, req.body);
+    res
+      .status(200)
+      .json(createResponse(true, "Seats added successfully", updatedEvent));
+  } catch (error) {
+    respondWithServiceError(res, error, "adding seats");
   }
 };

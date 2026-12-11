@@ -325,3 +325,31 @@ export const bookEvent = async (
     }
   );
 };
+
+
+export const addSeats = async (
+  eventId: string,
+  seats: number
+) => {
+  const result = await prisma.event.updateMany({
+    where: {
+      id: eventId,
+    },
+    data: {
+      totalSeats: {
+        increment: seats,
+      },
+      availableSeats: {
+        increment: seats,
+      },
+    },
+  });
+
+  if (result.count === 0) {
+    return null;
+  }
+
+  return prisma.event.findUnique({
+    where: { id: eventId },
+  });
+};

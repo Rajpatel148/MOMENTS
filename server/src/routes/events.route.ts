@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  addSeats,
   bookEvent,
   createEvent,
   deleteEvent,
@@ -26,5 +27,6 @@ router.use(requireAdmin);
 router.post("/", createEvent);
 router.put("/:id", updateEvent);
 router.delete("/:id", deleteEvent);
+router.post("/:id/add-seats", addSeats);
 
 export default router;

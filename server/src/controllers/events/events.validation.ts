@@ -42,3 +42,18 @@ export const bookEventSchema = z.object({
     .positive("Tickets must be greater than zero"),
 }).strict();
 
+
+
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({
+      error: (issue) =>
+        issue.input === undefined
+          ? "Number of seats is required"
+          : "Seats must be a number",
+    })
+    .int("Seats must be a whole number")
+    .positive("Seats must be at least 1"),
+}).strict();
+
+

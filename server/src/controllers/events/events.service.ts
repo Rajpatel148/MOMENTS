@@ -1,4 +1,5 @@
 import {
+  addSeatsSchema,
   bookEventSchema,
   eventIdSchema,
   updateEventSchema,
@@ -394,4 +395,38 @@ export const bookEvent = async (
 
     throw error;
   }
+};
+
+
+export const addSeats = async (
+  eventId: string,
+  body: unknown
+) => {
+  // Validate Event UUID.
+  const idResult = eventIdSchema.safeParse(eventId);
+
+  if (!idResult.success) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  // Validate seats.
+  const bodyResult = addSeatsSchema.safeParse(body);
+
+  if (!bodyResult.success) {
+    throw new AppError(
+      bodyResult.error.issues[0]?.message || "Invalid seat quantity",
+      400
+    );
+  }
+
+  const updatedEvent = await eventRepository.addSeats(
+    idResult.data,
+    bodyResult.data.seats
+  );
+
+  if (!updatedEvent) {
+    throw new AppError("Event not found", 404);
+  }
+
+  return updatedEvent;
 };
