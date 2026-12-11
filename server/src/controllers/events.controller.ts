@@ -1,0 +1,124 @@
+import { RequestHandler } from "express";
+
+import { ApiResponse, createResponse } from "../utils/apiResponse";
+import prisma from "../utils/prismaInstance";
+import { Prisma } from "@prisma/client";
+
+interface CreateEventRequest {
+  eventCode?: string;
+  name?: string;
+  venue?: string;
+  category?: string;
+  dateTime?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  ticketPrice?: number;
+  totalSeats?: number;
+}
+
+export const createEvent: RequestHandler<
+  unknown,
+  ApiResponse,
+  CreateEventRequest,
+  unknown
+> = async (req, res) => {
+  const {
+    eventCode,
+    name,
+    venue,
+    category,
+    dateTime,
+    city,
+    state,
+    country,
+    ticketPrice,
+    totalSeats,
+  } = req.body;
+
+  if (
+    typeof eventCode !== "string" ||
+    !eventCode.trim() ||
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof venue !== "string" ||
+    !venue.trim() ||
+    typeof category !== "string" ||
+    !category.trim() ||
+    typeof dateTime !== "string" ||
+    typeof city !== "string" ||
+    !city.trim() ||
+    typeof state !== "string" ||
+    !state.trim() ||
+    typeof country !== "string" ||
+    !country.trim() ||
+    typeof ticketPrice !== "number" ||
+    !Number.isFinite(ticketPrice) ||
+    ticketPrice < 0 ||
+    typeof totalSeats !== "number" ||
+    !Number.isInteger(totalSeats) ||
+    totalSeats < 0
+  ) {
+    res.status(400).json(
+      createResponse(false, "Invalid or missing event details", null),
+    );
+    return;
+  }
+
+  const parsedDateTime = new Date(dateTime);
+  if (Number.isNaN(parsedDateTime.getTime())) {
+    res.status(400).json(createResponse(false, "Invalid event date", null));
+    return;
+  }
+
+  const normalizedEventCode = eventCode.trim();
+
+  try {
+    const existingEvent = await prisma.event.findUnique({
+      where: { eventCode: normalizedEventCode },
+      select: { id: true },
+    });
+
+    if (existingEvent) {
+      res.status(409).json(
+        createResponse(false, "An event with this event code already exists", null),
+      );
+      return;
+    }
+
+    const event = await prisma.event.create({
+      data: {
+        eventCode: normalizedEventCode,
+        name: name.trim(),
+        venue: venue.trim(),
+        category: category.trim(),
+        dateTime: parsedDateTime,
+        city: city.trim(),
+        state: state.trim(),
+        country: country.trim(),
+        ticketPrice,
+        totalSeats,
+        availableSeats: totalSeats,
+      },
+    });
+
+    res.status(201).json(
+      createResponse(true, "Event created successfully", event),
+    );
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      res.status(409).json(
+        createResponse(false, "An event with this event code already exists", null),
+      );
+      return;
+    }
+
+    console.error("Create Event Controller Error:", error);
+    res.status(500).json(
+      createResponse(false, "Something went wrong while creating the event", null),
+    );
+  }
+};
