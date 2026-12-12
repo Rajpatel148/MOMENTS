@@ -3,9 +3,9 @@ import { RequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
-import { ApiResponse, createResponse } from "@/utils/apiResponse";
-import { AppError } from "@/utils/AppError";
-import prisma from "@/utils/prismaInstance";
+import { ApiResponse, createResponse } from "../../utils/apiResponse";
+import { AppError } from "../../utils/AppError";
+import prisma from "../../utils/prismaInstance";
 import jwt from "jsonwebtoken";
 import { createHash } from "node:crypto";
 import * as authService from "./auth.service";

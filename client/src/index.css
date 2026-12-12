@@ -63,6 +63,23 @@
 html {
   min-width: 320px;
   scroll-behavior: smooth;
+  scrollbar-color: var(--color-border) var(--color-background);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-background);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--color-background);
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
 }
 
 body {
@@ -415,8 +432,8 @@ h4 {
 }
 
 .dialog-panel {
-  width: min(100% - 2 * var(--spacing-base), 560px);
-  max-height: calc(100dvh - 2 * var(--spacing-base));
+  width: min(560px, calc(100vw - var(--spacing-xl)));
+  max-height: calc(100dvh - var(--spacing-xl));
   overflow: auto;
   padding: var(--spacing-xl);
 }
