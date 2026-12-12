@@ -88,7 +88,15 @@ export async function getMyBookings(
   )
 
   const result = unwrap(data, 'Unable to load your tickets.')
-  if (!Array.isArray(result.bookings) || !result.pagination) {
+  if (
+    !Array.isArray(result.bookings) ||
+    !result.pagination ||
+    !Number.isInteger(result.pagination.page) ||
+    !Number.isInteger(result.pagination.limit) ||
+    !Number.isInteger(result.pagination.total) ||
+    !Number.isInteger(result.pagination.totalPages) ||
+    result.pagination.totalPages < 0
+  ) {
     throw new Error('The server returned an invalid bookings response.')
   }
 

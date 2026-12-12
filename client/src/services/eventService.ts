@@ -56,6 +56,18 @@ function unwrapEventPage(response: ApiResponse<EventPage>) {
     throw new Error('The server returned an invalid events response.')
   }
 
+  const { pagination } = response.data
+  if (
+    !pagination ||
+    !Number.isInteger(pagination.page) ||
+    !Number.isInteger(pagination.limit) ||
+    !Number.isInteger(pagination.total) ||
+    !Number.isInteger(pagination.totalPages) ||
+    pagination.totalPages < 0
+  ) {
+    throw new Error('The server returned invalid event pagination details.')
+  }
+
   return response.data
 }
 

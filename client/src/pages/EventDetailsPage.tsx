@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import AppLoader from '../components/common/AppLoader'
 import EventArtwork from '../components/events/EventArtwork'
 import Button from '../components/ui/Button'
+import TextInput from '../components/ui/TextInput'
 import { getApiErrorMessage } from '../services/apiClient'
 import { createBooking } from '../services/bookingService'
 import { getEventById, type EventRecord } from '../services/eventService'
@@ -79,13 +80,22 @@ function EventDetailsPage() {
   const eventHasStarted =
     !Number.isFinite(eventTimestamp) || eventTimestamp <= Date.now()
   const soldOut = Boolean(event && event.availableSeats <= 0)
-  const bookingDisabled =
+  const bookingUnavailable =
     submitting ||
     !event ||
     !user ||
     soldOut ||
-    eventHasStarted ||
-    !selectedTicketsAreValid
+    eventHasStarted
+  const bookingDisabled = bookingUnavailable || !selectedTicketsAreValid
+  const quantityError =
+    event && !bookingUnavailable && !selectedTicketsAreValid
+      ? tickets < 1 || !Number.isInteger(tickets)
+        ? 'Choose at least one whole ticket.'
+        : `Only ${event.availableSeats} tickets are available.`
+      : undefined
+  const displayedTotal = selectedTicketsAreValid
+    ? formatAmount(totalPrice)
+    : '—'
 
   async function handleBookingSubmit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault()
@@ -247,29 +257,28 @@ function EventDetailsPage() {
           )}
 
           <form className="booking-form" onSubmit={handleBookingSubmit}>
-            <label className="field-group" htmlFor="ticket-quantity">
-              <span className="label">Number of tickets</span>
-              <input
-                className="input-field"
-                disabled={bookingDisabled}
-                id="ticket-quantity"
-                max={event.availableSeats}
-                min="1"
-                onChange={(formEvent) => setQuantity(formEvent.target.value)}
-                required
-                step="1"
-                type="number"
-                value={quantity}
-              />
-            </label>
+            <TextInput
+              disabled={bookingUnavailable}
+              error={quantityError}
+              id="ticket-quantity"
+              label="Number of tickets"
+              max={event.availableSeats}
+              min="1"
+              name="tickets"
+              onChange={(formEvent) => setQuantity(formEvent.target.value)}
+              required
+              step="1"
+              type="number"
+              value={quantity}
+            />
 
             <div className="booking-summary">
               <span>
                 {selectedTicketsAreValid ? `${tickets} tickets` : 'Tickets'}
               </span>
-              <span>{formatAmount(totalPrice)}</span>
+              <span>{displayedTotal}</span>
               <strong>Total</strong>
-              <strong>{formatAmount(totalPrice)}</strong>
+              <strong>{displayedTotal}</strong>
             </div>
 
             <Button

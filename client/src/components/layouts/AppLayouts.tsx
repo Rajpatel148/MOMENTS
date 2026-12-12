@@ -51,7 +51,21 @@ function LogoutButton() {
   )
 }
 
-function PublicFooter() {
+function AppFooter({ type }: { type: 'public' | 'user' }) {
+  const isAuthenticated = type === 'user'
+  const exploreLink = isAuthenticated
+    ? { label: 'Browse events', to: '/dashboard' }
+    : { label: 'Upcoming events', to: '/' }
+  const accountLinks = isAuthenticated
+    ? [
+        { label: 'My tickets', to: '/my-tickets' },
+        { label: 'Account', to: '/account' },
+      ]
+    : [
+        { label: 'Log in', to: '/login' },
+        { label: 'Sign up', to: '/signup' },
+      ]
+
   return (
     <footer className="public-footer">
       <div className="page-container public-footer__main">
@@ -63,12 +77,15 @@ function PublicFooter() {
         </div>
         <nav className="public-footer__column" aria-label="Explore">
           <h2>Explore</h2>
-          <Link to="/">Upcoming events</Link>
+          <Link to={exploreLink.to}>{exploreLink.label}</Link>
         </nav>
         <nav className="public-footer__column" aria-label="Your account">
           <h2>Your account</h2>
-          <Link to="/login">Log in</Link>
-          <Link to="/signup">Sign up</Link>
+          {accountLinks.map((item) => (
+            <Link key={item.to} to={item.to}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
       </div>
       <div className="page-container public-footer__bottom">
@@ -116,7 +133,7 @@ function LayoutShell({ type }: { type: LayoutType }) {
       <main>
         <Outlet />
       </main>
-      {type === 'public' && <PublicFooter />}
+      {type !== 'admin' && <AppFooter type={type} />}
     </>
   )
 }
