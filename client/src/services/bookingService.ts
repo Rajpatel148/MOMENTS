@@ -103,6 +103,19 @@ export async function getMyBookings(
   return result
 }
 
+export async function getAllMyBookings(signal?: AbortSignal) {
+  const limit = 100
+  const firstPage = await getMyBookings({ page: 1, limit }, signal)
+  const bookings = [...firstPage.bookings]
+
+  for (let page = 2; page <= firstPage.pagination.totalPages; page += 1) {
+    const result = await getMyBookings({ page, limit }, signal)
+    bookings.push(...result.bookings)
+  }
+
+  return bookings
+}
+
 export async function cancelBooking(bookingId: string) {
   const { data } = await apiClient.post<ApiResponse<CancelBookingResult>>(
     `/bookings/${encodeURIComponent(bookingId)}/cancel`,

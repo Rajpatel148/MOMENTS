@@ -5,13 +5,13 @@
 .dashboard-hero {
   padding-block: var(--spacing-base);
   color: var(--color-background);
-  background: #1a1a1a;
+  background: var(--color-primary);
 }
 
 .dashboard-hero__inner {
   display: grid;
   align-items: center;
-  gap: var(--spacing-1xl);
+  gap: var(--spacing-2xl);
 }
 
 .dashboard-hero__content {
@@ -49,6 +49,57 @@
 
 .dashboard-discovery {
   padding-block: var(--spacing-3xl);
+}
+
+.dashboard-metrics {
+  display: grid;
+  gap: var(--spacing-lg);
+  padding-block: var(--spacing-2xl);
+}
+
+.dashboard-metrics .user-section-heading {
+  margin-bottom: 0;
+}
+
+.dashboard-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--spacing-base);
+}
+
+.dashboard-metric-card,
+.dashboard-metric-skeleton {
+  min-height: 132px;
+  padding: var(--spacing-lg);
+}
+
+.dashboard-metric-skeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--spacing-base);
+}
+
+.dashboard-metric-skeleton__label {
+  width: 52%;
+  min-height: 14px;
+}
+
+.dashboard-metric-skeleton__value {
+  width: 42%;
+  min-height: 32px;
+}
+
+.dashboard-metrics-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-base);
+  padding: var(--spacing-base) var(--spacing-lg);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-card);
+  color: var(--color-error);
 }
 
 .user-section-heading {
@@ -328,27 +379,29 @@
 }
 
 .dashboard-event-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: var(--spacing-base);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: var(--spacing-lg);
   padding-bottom: var(--spacing-2xl);
 }
 
 .dashboard-event-grid .event-card--dashboard {
   overflow: hidden;
-  padding: var(--spacing-sm);
+  min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   color: var(--color-primary);
   background: var(--color-background);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+  transition: border-color 160ms ease, transform 160ms ease;
 }
 
 .dashboard-event-grid .event-card--dashboard:hover {
   border-color: var(--color-text-muted);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 10%);
+  transform: translateY(-2px);
 }
 
 .dashboard-event-grid .event-card--dashboard .event-card__link {
+  display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   align-items: center;
   gap: var(--spacing-md);
@@ -356,14 +409,14 @@
 
 .dashboard-event-grid .event-card__artwork--dashboard {
   position: relative;
-  width: 96px;
+  width: 104px;
   min-width: 0;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
 }
 
 .dashboard-event-grid .event-poster--image-only {
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
   padding: 0;
   border-radius: var(--radius-small);
 }
@@ -392,27 +445,34 @@
 
 .dashboard-event-grid .event-card--dashboard .event-card__details {
   min-width: 0;
-  gap: 4px;
-  padding: 2px 0;
+  display: grid;
+  align-content: center;
+  gap: var(--spacing-xs);
+  min-height: 112px;
+  padding: var(--spacing-md) var(--spacing-base) var(--spacing-md) 0;
   color: var(--color-primary);
 }
 
 .dashboard-event-grid .event-card--dashboard .event-card__details .card-heading {
+  overflow: hidden;
+  display: -webkit-box;
   color: inherit;
   font-family: var(--font-sans);
   font-size: var(--text-body);
   font-weight: 700;
   line-height: 1.2;
-  text-transform: uppercase;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.dashboard-event-grid .event-card--dashboard .event-card__details time {
+.dashboard-event-grid .event-card--dashboard .event-card__details .event-card__date {
   color: var(--color-accent);
   font-size: var(--text-body-small);
   font-weight: 600;
 }
 
-.dashboard-event-grid .event-card--dashboard .event-card__details p {
+.dashboard-event-grid .event-card--dashboard .event-card__details .event-card__venue {
   overflow: hidden;
   color: var(--color-text-secondary);
   font-size: var(--text-body-small);
@@ -421,9 +481,13 @@
 }
 
 .dashboard-event-grid .event-card--dashboard .event-card__price {
+  overflow: hidden;
   margin-top: 0;
   color: var(--color-primary);
+  font-size: var(--text-body-small);
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dashboard-event-grid .event-card--dashboard .event-card__link:focus-visible {

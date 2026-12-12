@@ -44,3 +44,9 @@ export function formatAmount(value: string | number, currency?: string) {
 
   return new Intl.NumberFormat(undefined, options).format(amount)
 }
+
+export function formatCount(value: number) {
+  return new Intl.NumberFormat(undefined, {
+    maximumFractionDigits: 0,
+  }).format(value)
+}

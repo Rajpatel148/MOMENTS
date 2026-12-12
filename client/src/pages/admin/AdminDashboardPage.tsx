@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Link, useLocation } from 'react-router-dom'
 import AppLoader from '../../components/common/AppLoader'
 import Button from '../../components/ui/Button'
+import { MetricCard } from '../../components/ui/metric-card'
 import TextInput from '../../components/ui/TextInput'
 import {
   addEventSeats,
@@ -10,10 +11,15 @@ import {
 import { getApiErrorMessage } from '../../services/apiClient'
 import {
   listEvents,
+  searchEvents,
   type EventPage,
   type EventRecord,
 } from '../../services/eventService'
-import { formatAmount, formatDateTime } from '../../utils/formatters'
+import {
+  formatAmount,
+  formatCount,
+  formatDateTime,
+} from '../../utils/formatters'
 import { useAdminApiError } from './useAdminApiError'
 import './adminPages.css'
 
@@ -142,6 +148,11 @@ function AdminDashboardPage() {
   const [retryCount, setRetryCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [upcomingEventsCount, setUpcomingEventsCount] = useState<number | null>(
+    null,
+  )
+  const [upcomingEventsLoading, setUpcomingEventsLoading] = useState(true)
+  const [upcomingEventsError, setUpcomingEventsError] = useState('')
   const [feedback, setFeedback] = useState<Feedback | null>(() => {
     const notice = readNotice(location.state)
     return notice ? { type: 'success', message: notice } : null
@@ -189,6 +200,47 @@ function AdminDashboardPage() {
     void loadEvents()
     return () => controller.abort()
   }, [handleAdminApiError, page, retryCount])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setUpcomingEventsLoading(true)
+    setUpcomingEventsError('')
+
+    async function loadUpcomingEvents() {
+      try {
+        const result = await searchEvents(
+          {
+            dateFrom: new Date().toISOString(),
+            page: 1,
+            limit: 1,
+          },
+          controller.signal,
+        )
+        if (!controller.signal.aborted) {
+          setUpcomingEventsCount(result.pagination.total)
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setUpcomingEventsCount(null)
+          if (!handleAdminApiError(error)) {
+            setUpcomingEventsError(
+              getApiErrorMessage(
+                error,
+                'Upcoming events could not be counted. Please try again.',
+              ),
+            )
+          }
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setUpcomingEventsLoading(false)
+        }
+      }
+    }
+
+    void loadUpcomingEvents()
+    return () => controller.abort()
+  }, [handleAdminApiError, retryCount])
 
   function openDialog(type: DialogType, event: EventRecord) {
     setSelectedEvent(event)
@@ -302,7 +354,6 @@ function AdminDashboardPage() {
     <section className="page-container section-spacing admin-page">
       <header className="admin-page__top">
         <div className="admin-page__heading">
-          <p className="home-eyebrow">Event management</p>
           <h1 className="page-heading">Admin dashboard</h1>
           <p className="body-small">
             Manage the event catalogue, seating, and event details.
@@ -313,17 +364,60 @@ function AdminDashboardPage() {
         </Link>
       </header>
 
-      <div className="admin-overview surface-card">
-        <div>
-          <span className="admin-overview__label">Events in catalogue</span>
-          <strong className="admin-overview__value">
-            {loading ? '—' : (pagination?.total ?? 0)}
-          </strong>
-        </div>
-        <p className="body-small">
-          Event status is derived from its scheduled date and available seats.
-        </p>
+      <div
+        aria-busy={loading || upcomingEventsLoading}
+        className="admin-metric-grid"
+      >
+        {loading ? (
+          Array.from({ length: 2 }, (_, index) => (
+            <div
+              aria-hidden="true"
+              className="admin-metric-skeleton surface-card"
+              key={index}
+            >
+              <div className="skeleton admin-metric-skeleton__label" />
+              <div className="skeleton admin-metric-skeleton__value" />
+            </div>
+          ))
+        ) : (
+          <MetricCard
+            className="admin-metric-card"
+            sparklineData={[]}
+            stylePreset="minimal"
+            timeframe=""
+            title="Events in catalogue"
+            value={loadError || !pagination ? '—' : formatCount(pagination.total)}
+          />
+        )}
+        {!loading && (
+          <MetricCard
+            className="admin-metric-card"
+            sparklineData={[]}
+            stylePreset="minimal"
+            timeframe=""
+            title="Upcoming events"
+            value={
+              upcomingEventsLoading || upcomingEventsError
+                ? '—'
+                : upcomingEventsCount === null
+                  ? '—'
+                  : formatCount(upcomingEventsCount)
+            }
+          />
+        )}
       </div>
+
+      {upcomingEventsError && (
+        <div className="admin-feedback admin-feedback--error" role="alert">
+          <p>{upcomingEventsError}</p>
+          <Button
+            onClick={() => setRetryCount((count) => count + 1)}
+            variant="secondary"
+          >
+            Retry metrics
+          </Button>
+        </div>
+      )}
 
       {feedback && (
         <p
@@ -335,8 +429,20 @@ function AdminDashboardPage() {
       )}
 
       {loading && (
-        <div className="admin-load-state">
+        <div className="admin-load-state" aria-busy="true">
           <AppLoader label="Loading events" size="section" />
+          <div className="admin-event-skeleton-grid" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <article
+                className="admin-event-skeleton surface-card"
+                key={index}
+              >
+                <div className="skeleton admin-event-skeleton__title" />
+                <div className="skeleton admin-event-skeleton__line" />
+                <div className="skeleton admin-event-skeleton__line admin-event-skeleton__line--short" />
+              </article>
+            ))}
+          </div>
         </div>
       )}
 

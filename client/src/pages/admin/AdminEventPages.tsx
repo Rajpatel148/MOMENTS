@@ -119,11 +119,7 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
 
   return (
     <section className="page-container section-spacing admin-page">
-      <Link className="nav-link" to="/admin/dashboard">
-        Admin dashboard
-      </Link>
       <header className="admin-page__heading">
-        <p className="home-eyebrow">Event management</p>
         <h1 className="page-heading">{isCreate ? 'Add event' : 'Update event'}</h1>
         <p className="body-small">
           {isCreate

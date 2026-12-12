@@ -421,6 +421,39 @@ h4 {
   text-decoration: underline;
 }
 
+.app-layout-header--user {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.app-layout-header--user nav[data-layout="user"] {
+  min-height: 72px;
+}
+
+.app-layout-header__links {
+  gap: var(--spacing-xs);
+}
+
+.app-navigation__link {
+  gap: var(--spacing-sm);
+  justify-content: center;
+  padding-inline: var(--spacing-base);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.app-navigation__link:hover,
+.app-navigation__link--active {
+  color: var(--color-primary);
+  background: var(--color-surface);
+  text-decoration: none;
+}
+
+.app-navigation__link--active {
+  font-weight: 600;
+}
+
 .dropdown-menu,
 .dialog-panel,
 .toast {
@@ -548,6 +581,22 @@ h4 {
 
   .section-spacing {
     padding-block: var(--spacing-1xl);
+  }
+}
+
+@media (max-width: 639px) {
+  .app-layout-header--user nav[data-layout="user"] {
+    justify-content: center;
+  }
+
+  .app-layout-header__links {
+    width: 100%;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+  }
+
+  .app-navigation__link {
+    padding-inline: var(--spacing-sm);
   }
 }
 

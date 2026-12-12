@@ -40,15 +40,31 @@ function EventCard({
   const isDashboard = variant === 'dashboard'
 
   return (
-    <article className="group overflow-hidden rounded-2xl border border-gray-100 bg-white p-2.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+    <article
+      className={
+        isDashboard
+          ? 'event-card event-card--dashboard'
+          : 'group overflow-hidden rounded-2xl border border-gray-100 bg-white p-2.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl'
+      }
+    >
 
       <Link
-        className="block text-inherit no-underline"
+        className={
+          isDashboard
+            ? 'event-card__link text-inherit no-underline'
+            : 'block text-inherit no-underline'
+        }
         tabIndex={tabIndex}
         to={eventPath}
       >
         {/* Event Poster */}
-        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100">
+        <div
+          className={
+            isDashboard
+              ? 'event-card__artwork--dashboard'
+              : 'relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100'
+          }
+        >
 
           <EventArtwork
             name={event.name}
@@ -68,23 +84,43 @@ function EventCard({
             type="button"
             aria-label="Add event to favorites"
             onClick={(e) => e.preventDefault()}
-            className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-gray-100 bg-white/95 text-gray-800 shadow-md backdrop-blur-sm transition-all hover:scale-110 hover:text-red-500"
+            className={
+              isDashboard
+                ? 'event-card__favorite'
+                : 'absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-gray-100 bg-white/95 text-gray-800 shadow-md backdrop-blur-sm transition-all hover:scale-110 hover:text-red-500'
+            }
           >
             <Heart size={19} strokeWidth={1.8} />
           </button>
         </div>
 
         {/* Event Details */}
-        <div className="px-1.5 pb-2 pt-3">
+        <div
+          className={
+            isDashboard
+              ? 'event-card__details'
+              : 'px-1.5 pb-2 pt-3'
+          }
+        >
 
           {/* Event Name */}
-          <h3 className="mb-2 line-clamp-2 text-[17px] font-bold leading-snug tracking-tight text-gray-900">
+          <h3
+            className={
+              isDashboard
+                ? 'card-heading'
+                : 'mb-2 line-clamp-2 text-[17px] font-bold leading-snug tracking-tight text-gray-900'
+            }
+          >
             {event.name}
           </h3>
 
           {/* Date */}
           <time
-            className="mb-1 block text-sm font-semibold text-blue-600"
+            className={
+              isDashboard
+                ? 'event-card__date'
+                : 'mb-1 block text-sm font-semibold text-blue-600'
+            }
             dateTime={event.dateTime}
           >
             {isDashboard
@@ -93,12 +129,24 @@ function EventCard({
           </time>
 
           {/* Venue */}
-          <p className="mb-2 line-clamp-1 text-sm text-gray-500">
+          <p
+            className={
+              isDashboard
+                ? 'event-card__venue'
+                : 'mb-2 line-clamp-1 text-sm text-gray-500'
+            }
+          >
             {event.venue}, {event.city}
           </p>
 
           {/* Ticket Price */}
-          <p className="text-[15px] font-bold text-gray-900">
+          <p
+            className={
+              isDashboard
+                ? 'event-card__price'
+                : 'text-[15px] font-bold text-gray-900'
+            }
+          >
             From {formatAmount(event.ticketPrice, event.currency)}
           </p>
 
