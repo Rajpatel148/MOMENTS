@@ -1,4 +1,4 @@
-export function formatDateTime(value: string) {
+export function formatDateTime(value: string, timeZone?: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
     return 'Date to be announced'
@@ -10,16 +10,23 @@ export function formatDateTime(value: string) {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    ...(timeZone ? { timeZone } : {}),
   }).format(date)
 }
 
-export function formatAmount(value: string | number) {
+export function formatAmount(value: string | number, currency?: string) {
   const amount = Number(value)
   if (!Number.isFinite(amount)) {
     return 'Price unavailable'
   }
 
-  return new Intl.NumberFormat(undefined, {
-    maximumFractionDigits: 2,
-  }).format(amount)
+  const options = currency
+    ? {
+        style: 'currency' as const,
+        currency,
+        maximumFractionDigits: 2,
+      }
+    : { maximumFractionDigits: 2 }
+
+  return new Intl.NumberFormat(undefined, options).format(amount)
 }

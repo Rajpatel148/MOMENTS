@@ -1,46 +1,45 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../auth/AuthContext'
-import { getApiErrorMessage } from '../../services/apiClient'
+import { Link, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
+import { getApiErrorMessage } from "../../services/apiClient";
 
-type LayoutType = 'public' | 'user' | 'admin'
+type LayoutType = "public" | "user" | "admin";
 
 interface NavigationItem {
-  label: string
-  to: string
+  label: string;
+  to: string;
 }
 
 const navigation: Record<LayoutType, NavigationItem[]> = {
   public: [
-    { label: 'Home', to: '/' },
-    { label: 'Log in', to: '/login' },
-    { label: 'Sign up', to: '/signup' },
+    { label: "Events", to: "#events" },
+    { label: "Log in", to: "/login" },
+    { label: "Sign up", to: "/signup" },
   ],
   user: [
-    { label: 'Browse events', to: '/dashboard' },
-    { label: 'My tickets', to: '/my-tickets' },
-    { label: 'Account', to: '/account' },
+    { label: "Browse events", to: "/dashboard" },
+    { label: "My tickets", to: "/my-tickets" },
+    { label: "Me", to: "/account" },
   ],
   admin: [
-    { label: 'Admin dashboard', to: '/admin/dashboard' },
-    { label: 'Add event', to: '/admin/events/new' },
-    { label: 'Public site', to: '/' },
+    { label: "Dashboard", to: "/admin/dashboard" },
+    { label: "Add event", to: "/admin/events/new" },
   ],
-}
+};
 
 function LogoutButton() {
-  const { logout } = useAuth()
-  const navigate = useNavigate()
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
   async function handleLogout() {
     try {
-      await logout()
-      navigate('/login', { replace: true })
+      await logout();
+      navigate("/login", { replace: true });
     } catch (error) {
-      console.error('Logout request failed:', error)
-      navigate('/login', {
+      console.error("Logout request failed:", error);
+      navigate("/login", {
         replace: true,
         state: { logoutError: getApiErrorMessage(error) },
-      })
+      });
     }
   }
 
@@ -48,36 +47,38 @@ function LogoutButton() {
     <button className="secondary-button" type="button" onClick={handleLogout}>
       Log out
     </button>
-  )
+  );
 }
 
-function AppFooter({ type }: { type: 'public' | 'user' }) {
-  const isAuthenticated = type === 'user'
-  const exploreLink = isAuthenticated
-    ? { label: 'Browse events', to: '/dashboard' }
-    : { label: 'Upcoming events', to: '/' }
+function AppFooter({ type }: { type: "public" | "user" }) {
+  const isAuthenticated = type === "user";
+  const eventsLink = isAuthenticated
+    ? { label: "Events", to: "/dashboard" }
+    : { label: "Events", to: "/#events" };
   const accountLinks = isAuthenticated
     ? [
-        { label: 'My tickets', to: '/my-tickets' },
-        { label: 'Account', to: '/account' },
+        { label: "My tickets", to: "/my-tickets" },
+        { label: "Account", to: "/account" },
       ]
     : [
-        { label: 'Log in', to: '/login' },
-        { label: 'Sign up', to: '/signup' },
-      ]
+        { label: "Log in", to: "/login" },
+        { label: "Sign up", to: "/signup" },
+      ];
 
   return (
     <footer className="public-footer">
       <div className="page-container public-footer__main">
         <div className="public-footer__brand">
           <Link className="public-footer__wordmark" to="/">
-            AfterHours
+            <img className="public-footer__logo" src="/favicon.png" alt="" />
+            <span>MOMENTs</span>
           </Link>
           <p>Find your next night out.</p>
         </div>
         <nav className="public-footer__column" aria-label="Explore">
           <h2>Explore</h2>
-          <Link to={exploreLink.to}>{exploreLink.label}</Link>
+          <Link to={eventsLink.to}>{eventsLink.label}</Link>
+          <Link to="/#about">About us</Link>
         </nav>
         <nav className="public-footer__column" aria-label="Your account">
           <h2>Your account</h2>
@@ -89,18 +90,22 @@ function AppFooter({ type }: { type: 'public' | 'user' }) {
         </nav>
       </div>
       <div className="page-container public-footer__bottom">
-        <span>© {new Date().getFullYear()} AfterHours</span>
+        <span>© {new Date().getFullYear()} MOMENTs</span>
         <span>Make room for a good night.</span>
       </div>
     </footer>
-  )
+  );
 }
 
 function LayoutShell({ type }: { type: LayoutType }) {
-  const links = navigation[type]
-  const isAuthenticatedLayout = type !== 'public'
+  const links = navigation[type];
+  const isAuthenticatedLayout = type !== "public";
   const brandPath =
-    type === 'public' ? '/' : type === 'user' ? '/dashboard' : '/admin/dashboard'
+    type === "public"
+      ? "/"
+      : type === "user"
+        ? "/dashboard"
+        : "/admin/dashboard";
 
   return (
     <>
@@ -110,16 +115,24 @@ function LayoutShell({ type }: { type: LayoutType }) {
           aria-label="Primary navigation"
           data-layout={type}
         >
-          <Link className="font-display text-card-heading no-underline" to={brandPath}>
-            AfterHours
+          <Link
+            className="font-display no-underline flex items-center font-extrabold text-2xl"
+            to={brandPath}
+          >
+            <img
+              src="/favicon.png"
+              alt="Moments logo"
+              className="w-9 h-9 object-contain"
+            />
+            MOMENTS
           </Link>
           <div className="flex flex-wrap items-center gap-base">
             {links.map((item) => (
               <Link
                 className={
-                  type === 'public' && item.to === '/signup'
-                    ? 'secondary-button'
-                    : 'nav-link'
+                  type === "public" && item.to === "/signup"
+                    ? "secondary-button"
+                    : "nav-link"
                 }
                 key={item.to}
                 to={item.to}
@@ -134,19 +147,19 @@ function LayoutShell({ type }: { type: LayoutType }) {
       <main>
         <Outlet />
       </main>
-      {type !== 'admin' && <AppFooter type={type} />}
+      {type !== "admin" && <AppFooter type={type} />}
     </>
-  )
+  );
 }
 
 export function PublicLayout() {
-  return <LayoutShell type="public" />
+  return <LayoutShell type="public" />;
 }
 
 export function UserLayout() {
-  return <LayoutShell type="user" />
+  return <LayoutShell type="user" />;
 }
 
 export function AdminLayout() {
-  return <LayoutShell type="admin" />
+  return <LayoutShell type="admin" />;
 }
