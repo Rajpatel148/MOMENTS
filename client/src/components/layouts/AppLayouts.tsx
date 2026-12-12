@@ -141,6 +141,8 @@ function LayoutShell({ type }: { type: LayoutType }) {
   const isPublicAuthPage =
     type === "public" &&
     (location.pathname === "/login" || location.pathname === "/signup");
+  const isEventDetailsPage =
+    type === "user" && location.pathname.startsWith("/events/");
   const brandPath =
     type === "public"
       ? "/"
@@ -152,7 +154,11 @@ function LayoutShell({ type }: { type: LayoutType }) {
     <>
       <header
         className={
-          isPublicAuthPage ? "public-auth-header" : "border-b border-border"
+          isPublicAuthPage
+            ? "public-auth-header"
+            : isEventDetailsPage
+              ? "event-details-header"
+              : ""
         }
       >
         <nav

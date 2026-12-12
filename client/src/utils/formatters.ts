@@ -14,6 +14,20 @@ export function formatDateTime(value: string, timeZone?: string) {
   }).format(date)
 }
 
+export function formatDate(value: string, timeZone?: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return 'Date to be announced'
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(timeZone ? { timeZone } : {}),
+  }).format(date)
+}
+
 export function formatAmount(value: string | number, currency?: string) {
   const amount = Number(value)
   if (!Number.isFinite(amount)) {

@@ -297,7 +297,7 @@
 }
 
 .public-auth-header {
-  border-bottom: 1px solid rgb(255 255 255 / 16%);
+  /* border-bottom: 1px solid rgb(255 255 255 / 16%); */
   color: var(--color-background);
   background: var(--color-primary);
 }
