@@ -20,8 +20,19 @@ export function setAuthorizationToken(token: string | null) {
   delete apiClient.defaults.headers.common.Authorization
 }
 
-export function getApiErrorMessage(error: unknown): string {
+export function getApiErrorMessage(
+  error: unknown,
+  fallback = 'Something went wrong. Please try again.',
+): string {
   if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return 'Unable to reach the server. Check your connection and try again.'
+    }
+
+    if (error.response.status >= 500) {
+      return fallback
+    }
+
     const data: unknown = error.response?.data
     if (
       typeof data === 'object' &&
@@ -33,7 +44,5 @@ export function getApiErrorMessage(error: unknown): string {
     }
   }
 
-  return error instanceof Error
-    ? error.message
-    : 'An unexpected error occurred.'
+  return error instanceof Error ? error.message : fallback
 }

@@ -27,6 +27,7 @@ interface AuthContextValue extends AuthState {
   token: string | null
   login: (email: string, password: string) => Promise<AuthUser>
   logout: () => Promise<void>
+  updateUserProfile: (profile: Pick<AuthUser, 'name' | 'email'>) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -111,6 +112,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  function updateUserProfile(profile: Pick<AuthUser, 'name' | 'email'>) {
+    if (!state.session) {
+      throw new Error('Cannot update a profile without an active session.')
+    }
+
+    const session: AuthSession = {
+      ...state.session,
+      user: {
+        ...state.session.user,
+        ...profile,
+      },
+    }
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
+    setState({
+      status: 'authenticated',
+      session,
+      initializationError: null,
+    })
+  }
+
   const value = useMemo<AuthContextValue>(
     () => ({
       ...state,
@@ -118,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: state.session?.token ?? null,
       login,
       logout,
+      updateUserProfile,
     }),
     [state],
   )

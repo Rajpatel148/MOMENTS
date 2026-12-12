@@ -16,8 +16,7 @@ const navigation: Record<LayoutType, NavigationItem[]> = {
     { label: 'Sign up', to: '/signup' },
   ],
   user: [
-    { label: 'Home', to: '/' },
-    { label: 'Dashboard', to: '/dashboard' },
+    { label: 'Browse events', to: '/dashboard' },
     { label: 'My tickets', to: '/my-tickets' },
     { label: 'Account', to: '/account' },
   ],
@@ -52,9 +51,38 @@ function LogoutButton() {
   )
 }
 
+function PublicFooter() {
+  return (
+    <footer className="public-footer">
+      <div className="page-container public-footer__main">
+        <div className="public-footer__brand">
+          <Link className="public-footer__wordmark" to="/">
+            AfterHours
+          </Link>
+          <p>Find your next night out.</p>
+        </div>
+        <nav className="public-footer__column" aria-label="Explore">
+          <h2>Explore</h2>
+          <Link to="/">Upcoming events</Link>
+        </nav>
+        <nav className="public-footer__column" aria-label="Your account">
+          <h2>Your account</h2>
+          <Link to="/login">Log in</Link>
+          <Link to="/signup">Sign up</Link>
+        </nav>
+      </div>
+      <div className="page-container public-footer__bottom">
+        <span>© {new Date().getFullYear()} AfterHours</span>
+        <span>Make room for a good night.</span>
+      </div>
+    </footer>
+  )
+}
+
 function LayoutShell({ type }: { type: LayoutType }) {
   const links = navigation[type]
   const isAuthenticatedLayout = type !== 'public'
+  const brandPath = type === 'user' ? '/dashboard' : '/'
 
   return (
     <>
@@ -64,15 +92,20 @@ function LayoutShell({ type }: { type: LayoutType }) {
           aria-label="Primary navigation"
           data-layout={type}
         >
-          <Link
-            className="font-display text-card-heading no-underline"
-            to="/"
-          >
-            Tikit
+          <Link className="font-display text-card-heading no-underline" to={brandPath}>
+            AfterHours
           </Link>
           <div className="flex flex-wrap items-center gap-base">
             {links.map((item) => (
-              <Link className="nav-link" key={item.to} to={item.to}>
+              <Link
+                className={
+                  type === 'public' && item.to === '/signup'
+                    ? 'secondary-button'
+                    : 'nav-link'
+                }
+                key={item.to}
+                to={item.to}
+              >
                 {item.label}
               </Link>
             ))}
@@ -83,6 +116,7 @@ function LayoutShell({ type }: { type: LayoutType }) {
       <main>
         <Outlet />
       </main>
+      {type === 'public' && <PublicFooter />}
     </>
   )
 }

@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import type { UserRole } from '../auth/authTypes'
+import AppLoader from '../components/common/AppLoader'
 import { getPostLoginPath } from './routeHelpers'
 
 export function RouteLoading() {
   return (
-    <main className="page-container section-spacing" aria-live="polite">
-      <p className="body-small">Loading your session…</p>
+    <main className="page-container section-spacing">
+      <AppLoader label="Loading your session" size="section" />
     </main>
   )
 }

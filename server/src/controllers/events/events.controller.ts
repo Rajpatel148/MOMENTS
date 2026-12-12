@@ -178,7 +178,8 @@ export const getUpcomingEvents: RequestHandler<unknown, ApiResponse> = async (
   const { page: pageQuery, limit: limitQuery } = req.query;
   const page = Number(pageQuery ?? 1);
   const limit = Number(limitQuery ?? 10);
-  const role = (req as Request & { user: AuthenticatedUser }).user.role;
+  const role =
+    (req as Request & { user?: AuthenticatedUser }).user?.role ?? "USER";
 
   try {
     const result = await eventService.getEvents({
@@ -199,7 +200,8 @@ export const searchEvents: RequestHandler<unknown, ApiResponse> = async (
   req,
   res,
 ) => {
-  const role = (req as Request & { user: AuthenticatedUser }).user.role;
+  const role =
+    (req as Request & { user?: AuthenticatedUser }).user?.role ?? "USER";
 
   try {
     const result = await eventService.searchEvents({

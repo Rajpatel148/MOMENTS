@@ -62,10 +62,14 @@ describe("GET /api/events", () => {
   };
 
   describe("Authentication", () => {
-    it("should return 401 when token is missing", async () => {
+    it("should allow a public visitor to list upcoming events", async () => {
+      await createEvent();
+
       const response = await request(app).get("/api/events");
 
-      expect(response.status).toBe(401);
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.events).toHaveLength(1);
     });
 
     it("should return 401 when token is invalid", async () => {

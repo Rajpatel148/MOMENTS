@@ -12,6 +12,37 @@ interface LoginResponse {
   token: unknown
 }
 
+export interface RegisterInput {
+  name: string
+  email: string
+  password: string
+  city?: string
+  state?: string
+  country?: string
+}
+
+interface RegisterResponse {
+  name: string
+  email: string
+  role: 'USER'
+  city: string | null
+  state: string | null
+  country: string | null
+}
+
+export async function register(input: RegisterInput): Promise<RegisterResponse> {
+  const { data: response } = await apiClient.post<ApiResponse<RegisterResponse>>(
+    '/auth/register',
+    input,
+  )
+
+  if (!response.success || !response.data) {
+    throw new Error(response.message || 'Registration failed.')
+  }
+
+  return response.data
+}
+
 export async function login(
   credentials: { email: string; password: string },
 ): Promise<AuthSession> {

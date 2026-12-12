@@ -76,10 +76,16 @@ describe("GET /api/events/search", () => {
       .set("Authorization", `Bearer ${adminToken}`);
 
   describe("Authentication", () => {
-    it("should return 401 when token is missing", async () => {
-      const response = await request(app).get("/api/events/search");
+    it("should allow a public visitor to search upcoming events", async () => {
+      await createEvent({ name: "Public Music Night" });
 
-      expect(response.status).toBe(401);
+      const response = await request(app).get(
+        "/api/events/search?name=public",
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(response.body.data.events).toHaveLength(1);
     });
 
     it("should return 401 when token is invalid", async () => {

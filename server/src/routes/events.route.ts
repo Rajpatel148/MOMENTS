@@ -9,6 +9,7 @@ import {
   updateEvent,
 } from "../controllers/events/events.controller";
 import {
+  optionalAuth,
   requireAdmin,
   requireAuth,
   requireUser,
@@ -16,14 +17,11 @@ import {
 
 const router = Router();
 
-// Protected routes for authenticated users
-router.use(requireAuth);
-router.get("/search", searchEvents);
-router.get("/", getUpcomingEvents);
-router.post("/:id/book", requireUser, bookEvent);
+router.get("/search", optionalAuth, searchEvents);
+router.get("/", optionalAuth, getUpcomingEvents);
+router.post("/:id/book", requireAuth, requireUser, bookEvent);
 
-// Admin Only routes
-router.use(requireAdmin);
+router.use(requireAuth, requireAdmin);
 router.post("/", createEvent);
 router.put("/:id", updateEvent);
 router.delete("/:id", deleteEvent);

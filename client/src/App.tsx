@@ -8,20 +8,20 @@ import {
   UserLayout,
 } from './components/layouts/AppLayouts'
 import {
-  AccountPage,
   AddEventPage,
   AdminDashboardPage,
-  DashboardPage,
   EditEventPage,
-  EventDetailsPage,
-  HomePage,
-  LoginPage,
-  MyTicketsPage,
   NotFoundPage,
-  PaymentSuccessPage,
-  SignupPage,
   UnauthorizedPage,
 } from './pages/RoutePages'
+import AccountPage from './pages/AccountPage'
+import DashboardPage from './pages/DashboardPage'
+import EventDetailsPage from './pages/EventDetailsPage'
+import HomePage from './pages/HomePage'
+import LoginPage from './pages/LoginPage'
+import MyTicketsPage from './pages/MyTicketsPage'
+import PaymentSuccessPage from './pages/PaymentSuccessPage'
+import SignupPage from './pages/SignupPage'
 import {
   AdminRoute,
   ProtectedRoute,

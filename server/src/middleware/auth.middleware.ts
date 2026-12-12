@@ -77,6 +77,15 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   }
 };
 
+export const optionalAuth: RequestHandler = (req, res, next) => {
+  if (!req.header("authorization")) {
+    next();
+    return;
+  }
+
+  return requireAuth(req, res, next);
+};
+
 export const requireAdmin: RequestHandler = (req, res, next) => {
   const user = (req as AuthenticatedRequest).user;
 
