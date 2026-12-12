@@ -20,6 +20,7 @@ interface AuthState {
   status: AuthStatus
   session: AuthSession | null
   initializationError: string | null
+  sessionNotice: string | null
 }
 
 interface AuthContextValue extends AuthState {
@@ -27,6 +28,7 @@ interface AuthContextValue extends AuthState {
   token: string | null
   login: (email: string, password: string) => Promise<AuthUser>
   logout: () => Promise<void>
+  expireSession: (notice: string) => void
   updateUserProfile: (profile: Pick<AuthUser, 'name' | 'email'>) => void
 }
 
@@ -56,6 +58,7 @@ function initializeAuthState(): AuthState {
       status: session ? 'authenticated' : 'unauthenticated',
       session,
       initializationError: null,
+      sessionNotice: null,
     }
   } catch (error) {
     console.error('Authentication initialization failed:', error)
@@ -64,6 +67,7 @@ function initializeAuthState(): AuthState {
       session: null,
       initializationError:
         'Could not restore the saved sign-in. Please sign in again.',
+      sessionNotice: null,
     }
   }
 }
@@ -82,8 +86,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status: 'authenticated',
       session,
       initializationError: null,
+      sessionNotice: null,
     })
     return session.user
+  }
+
+  function clearSession(sessionNotice: string | null) {
+    window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    setAuthorizationToken(null)
+    setState({
+      status: 'unauthenticated',
+      session: null,
+      initializationError: null,
+      sessionNotice,
+    })
   }
 
   async function logout() {
@@ -98,18 +114,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       logoutError = error
     } finally {
-      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
-      setAuthorizationToken(null)
-      setState({
-        status: 'unauthenticated',
-        session: null,
-        initializationError: null,
-      })
+      clearSession(null)
     }
 
     if (logoutError) {
       throw logoutError
     }
+  }
+
+  function expireSession(notice: string) {
+    clearSession(notice)
   }
 
   function updateUserProfile(profile: Pick<AuthUser, 'name' | 'email'>) {
@@ -129,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status: 'authenticated',
       session,
       initializationError: null,
+      sessionNotice: null,
     })
   }
 
@@ -139,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: state.session?.token ?? null,
       login,
       logout,
+      expireSession,
       updateUserProfile,
     }),
     [state],

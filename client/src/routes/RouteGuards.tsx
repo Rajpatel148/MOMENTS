@@ -14,14 +14,17 @@ export function RouteLoading() {
 }
 
 export function PublicRoute({ children }: { children: ReactNode }) {
-  const { status, user } = useAuth()
+  const { status, user, sessionNotice } = useAuth()
   const location = useLocation()
+  const isSessionNotice =
+    Boolean(sessionNotice) ||
+    typeof location.state?.sessionMessage === 'string'
 
   if (status === 'loading') {
     return <RouteLoading />
   }
 
-  if (status === 'authenticated' && user) {
+  if (status === 'authenticated' && user && !isSessionNotice) {
     return (
       <Navigate
         to={getPostLoginPath(location.state?.from, user.role)}

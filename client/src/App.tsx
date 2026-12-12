@@ -8,12 +8,11 @@ import {
   UserLayout,
 } from './components/layouts/AppLayouts'
 import {
-  AddEventPage,
-  AdminDashboardPage,
-  EditEventPage,
   NotFoundPage,
   UnauthorizedPage,
 } from './pages/RoutePages'
+import { AddEventPage, EditEventPage } from './pages/admin/AdminEventPages'
+import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AccountPage from './pages/AccountPage'
 import DashboardPage from './pages/DashboardPage'
 import EventDetailsPage from './pages/EventDetailsPage'

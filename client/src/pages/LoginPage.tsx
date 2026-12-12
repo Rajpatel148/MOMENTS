@@ -7,7 +7,10 @@ import { getApiErrorMessage } from '../services/apiClient'
 import { getPostLoginPath } from '../routes/routeHelpers'
 import './publicPages.css'
 
-function readLocationMessage(state: unknown, key: 'successMessage' | 'logoutError') {
+function readLocationMessage(
+  state: unknown,
+  key: 'successMessage' | 'logoutError' | 'sessionMessage',
+) {
   if (typeof state !== 'object' || state === null) {
     return ''
   }
@@ -17,7 +20,7 @@ function readLocationMessage(state: unknown, key: 'successMessage' | 'logoutErro
 }
 
 function LoginPage() {
-  const { login } = useAuth()
+  const { login, sessionNotice } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
@@ -26,6 +29,9 @@ function LoginPage() {
   )
   const [successMessage] = useState(() =>
     readLocationMessage(location.state, 'successMessage'),
+  )
+  const [sessionMessage] = useState(() =>
+    readLocationMessage(location.state, 'sessionMessage'),
   )
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -68,6 +74,11 @@ function LoginPage() {
         {successMessage && (
           <p className="form-success" role="status">
             {successMessage}
+          </p>
+        )}
+        {(sessionNotice || sessionMessage) && (
+          <p className="text-warning" role="status">
+            {sessionNotice || sessionMessage}
           </p>
         )}
         {errorMessage && (

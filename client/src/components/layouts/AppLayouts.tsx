@@ -21,9 +21,9 @@ const navigation: Record<LayoutType, NavigationItem[]> = {
     { label: 'Account', to: '/account' },
   ],
   admin: [
-    { label: 'Home', to: '/' },
     { label: 'Admin dashboard', to: '/admin/dashboard' },
     { label: 'Add event', to: '/admin/events/new' },
+    { label: 'Public site', to: '/' },
   ],
 }
 
@@ -99,7 +99,8 @@ function AppFooter({ type }: { type: 'public' | 'user' }) {
 function LayoutShell({ type }: { type: LayoutType }) {
   const links = navigation[type]
   const isAuthenticatedLayout = type !== 'public'
-  const brandPath = type === 'user' ? '/dashboard' : '/'
+  const brandPath =
+    type === 'public' ? '/' : type === 'user' ? '/dashboard' : '/admin/dashboard'
 
   return (
     <>
