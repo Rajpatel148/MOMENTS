@@ -66,34 +66,71 @@ function AppFooter({ type }: { type: "public" | "user" }) {
       ];
 
   return (
-    <footer className="public-footer">
-      <div className="page-container public-footer__main">
-        <div className="public-footer__brand">
-          <Link className="public-footer__wordmark" to="/">
-            <img className="public-footer__logo" src="/favicon.png" alt="" />
-            <span>MOMENTs</span>
+     <footer className="public-footer">
+  <div className="page-container">
+    {/* Main Footer */}
+    <div className="public-footer__main">
+
+      {/* Brand */}
+      <div className="public-footer__brand">
+        <Link className="public-footer__wordmark" to="/">
+          <img
+            className="public-footer__logo"
+            src="/favicon.png"
+            alt="Moments logo"
+          />
+          <span>MOMENTS</span>
+        </Link>
+
+        <p className="public-footer__tagline">
+          Find your next memory.
+        </p>
+      </div>
+
+      {/* Explore Links */}
+      <nav
+        className="public-footer__column"
+        aria-label="Explore"
+      >
+        <h2>Explore</h2>
+
+        <Link to={eventsLink.to}>
+          {eventsLink.label}
+        </Link>
+
+        <Link to="/#about">
+          About us
+        </Link>
+      </nav>
+
+      {/* Account Links */}
+      <nav
+        className="public-footer__column"
+        aria-label="Your account"
+      >
+        <h2>Your account</h2>
+
+        {accountLinks.map((item) => (
+          <Link key={item.to} to={item.to}>
+            {item.label}
           </Link>
-          <p>Find your next night out.</p>
-        </div>
-        <nav className="public-footer__column" aria-label="Explore">
-          <h2>Explore</h2>
-          <Link to={eventsLink.to}>{eventsLink.label}</Link>
-          <Link to="/#about">About us</Link>
-        </nav>
-        <nav className="public-footer__column" aria-label="Your account">
-          <h2>Your account</h2>
-          {accountLinks.map((item) => (
-            <Link key={item.to} to={item.to}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <div className="page-container public-footer__bottom">
-        <span>© {new Date().getFullYear()} MOMENTs</span>
-        <span>Make room for a good night.</span>
-      </div>
-    </footer>
+        ))}
+      </nav>
+
+    </div>
+
+    {/* Footer Bottom */}
+    <div className="public-footer__bottom">
+      <span>
+        © {new Date().getFullYear()} MOMENTS. All rights reserved.
+      </span>
+
+      <span>
+        Make room for a good event.
+      </span>
+    </div>
+  </div>
+</footer>
   );
 }
 

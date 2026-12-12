@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { CircleDollarSign, Sparkles, TicketCheck } from 'lucide-react'
 import EventCard from '../components/events/EventCard'
 import InfiniteMovingCards from '../components/ui/InfiniteMovingCards'
 import demoEventsData from '../data/demo-events.json'
@@ -14,19 +13,16 @@ const demoEvents = demoEventsData satisfies (EventRecord & {
 
 const benefits = [
   {
-    icon: TicketCheck,
-    title: 'Plans, not paperwork',
-    description: 'Find a show and make a night of it in just a few steps.',
+    image: '/images/benefits/easy-ticketing.png',
+    description: 'Get tickets in less time than it took to read this',
   },
   {
-    icon: CircleDollarSign,
-    title: 'Know the price',
-    description: 'See ticket prices up front before you decide.',
+    image: '/images/benefits/upfront-pricing.png',
+    description: 'See the full price upfront, with no surprises at checkout',
   },
   {
-    icon: Sparkles,
-    title: 'Something new, always',
-    description: 'Discover artists, venues, and nights worth remembering.',
+    image: '/images/benefits/personalised-recommendations.png',
+    description: 'Personalised recommendations on your unique Home feed',
   },
 ]
 
@@ -102,14 +98,17 @@ function HomePage() {
       <section className="home-benefits" id="about">
         <div className="page-container">
           <div className="home-benefits__heading">
-            <p className="home-eyebrow">Less planning. More going out.</p>
-            <h2 className="section-heading">Make room for a good event.</h2>
+            <h2>Weirdly easy ticketing</h2>
           </div>
           <div className="home-benefits__grid">
-            {benefits.map(({ icon: Icon, title, description }) => (
-              <article className="home-benefit" key={title}>
-                <Icon aria-hidden="true" className="home-benefit__icon" />
-                <h3 className="card-heading">{title}</h3>
+            {benefits.map(({ image, description }) => (
+              <article className="home-benefit" key={description}>
+                <img
+                  alt=""
+                  className="home-benefit__image"
+                  loading="lazy"
+                  src={image}
+                />
                 <p>{description}</p>
               </article>
             ))}
