@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import AppLoader from '../components/common/AppLoader'
+import { EventTicketCard } from '../components/event/event-ticket-card'
 import { getApiErrorMessage } from '../services/apiClient'
 import {
   cancelBooking,
@@ -8,10 +10,11 @@ import {
   type BookingPage,
   type BookingRecord,
 } from '../services/bookingService'
-import { formatAmount, formatDateTime } from '../utils/formatters'
+import { formatAmount } from '../utils/formatters'
 import './userPages.css'
 
 const PAGE_SIZE = 10
+const EVENT_COVER_IMAGE = '/images/benefits/image.png'
 
 function canCancelBooking(booking: BookingRecord) {
   return (
@@ -22,6 +25,7 @@ function canCancelBooking(booking: BookingRecord) {
 }
 
 function MyTicketsPage() {
+  const { user } = useAuth()
   const [result, setResult] = useState<BookingPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -108,18 +112,23 @@ function MyTicketsPage() {
   }
 
   return (
-    <section className="page-container section-spacing user-page my-tickets-page">
+    <section className="page-container section-spacing user-page my-tickets-page mt-5">
       <div className="user-section-heading">
         <div>
-          <p className="home-eyebrow">Your plans</p>
-          <h1 className="page-heading">My Tickets</h1>
+          <h1 className="text-page-heading">My Tickets</h1>
           <p className="body-small mt-sm">
-            Your bookings, all in one place.
+            Your bookings and ticket status, all in one place.
           </p>
         </div>
-        <Link className="secondary-button" to="/dashboard">
-          Browse events
-        </Link>
+        <div className="my-tickets-page__actions">
+          <button
+            className="secondary-button my-tickets-print"
+            onClick={() => window.print()}
+            type="button"
+          >
+            Print / Save as PDF
+          </button>
+        </div>
       </div>
 
       {successMessage && (
@@ -148,7 +157,7 @@ function MyTicketsPage() {
             <p className="home-eyebrow">No tickets yet?</p>
             <h2 className="section-heading">Let’s find you a good night.</h2>
             <p className="body-small mt-sm">
-              Your confirmed bookings will show up here.
+              Your active and past bookings will show up here.
             </p>
             <Link className="primary-button mt-base" to="/dashboard">
               Browse events
@@ -162,80 +171,45 @@ function MyTicketsPage() {
           <div className="ticket-list">
             {result.bookings.map((booking) => {
               const event = booking.event
-              const cancelled = booking.status === 'CANCELLED'
+              const location = event
+                ? [event.city, event.state, event.country]
+                    .filter(Boolean)
+                    .join(', ')
+                : 'Location unavailable'
+              const canCancel = canCancelBooking(booking)
 
               return (
-                <article className="ticket-card surface-card" key={booking.id}>
-                  {event && (
-                    <div className="ticket-card__poster">
-                      <div
-                        className={`event-poster ${cancelled ? 'event-poster--light' : 'event-poster--dark'}`}
-                        role="img"
-                        aria-label={`Poster placeholder for ${event.name} in ${event.city}`}
-                      >
-                        <span className="event-poster__eyebrow">
-                          AFTERHOURS / {event.category}
-                        </span>
-                        <span className="event-poster__title">{event.name}</span>
-                        <span className="event-poster__city">{event.city}</span>
-                      </div>
-                    </div>
+                <EventTicketCard
+                  key={booking.id}
+                  bookingDate={booking.bookedAt}
+                  bookingId={booking.id}
+                  category={event?.category}
+                  eventDateTime={event?.dateTime ?? booking.bookedAt}
+                  eventImageAlt={
+                    event ? `Cover image for ${event.name}` : 'Event cover image'
+                  }
+                  eventImageSrc={EVENT_COVER_IMAGE}
+                  eventName={event?.name ?? 'Event details unavailable'}
+                  holderName={user?.name}
+                  location={location || 'Location unavailable'}
+                  quantity={booking.tickets}
+                  status={booking.status}
+                  totalPrice={formatAmount(booking.totalPrice)}
+                  venue={event?.venue ?? 'Venue unavailable'}
+                >
+                  {canCancel && (
+                    <button
+                      className="danger-button ticket-cancel"
+                      disabled={cancellingId !== null || loading}
+                      onClick={() => void handleCancel(booking)}
+                      type="button"
+                    >
+                      {cancellingId === booking.id
+                        ? 'Cancelling…'
+                        : 'Cancel booking'}
+                    </button>
                   )}
-                  <div className="ticket-card__content">
-                    <div className="ticket-card__heading">
-                      <div>
-                        <p className="home-eyebrow">{event?.category}</p>
-                        <h2 className="card-heading">
-                          {event?.name ?? 'Event details unavailable'}
-                        </h2>
-                      </div>
-                      <span
-                        className={`badge ${cancelled ? 'badge--cancelled' : 'badge--confirmed'}`}
-                      >
-                        {cancelled ? 'Cancelled' : 'Confirmed'}
-                      </span>
-                    </div>
-
-                    {event && (
-                      <p className="body-small">
-                        {event.venue}, {event.city}
-                      </p>
-                    )}
-                    {event && (
-                      <time className="body-small" dateTime={event.dateTime}>
-                        {formatDateTime(event.dateTime)}
-                      </time>
-                    )}
-
-                    <dl className="ticket-card__facts">
-                      <div>
-                        <dt>Tickets</dt>
-                        <dd>{booking.tickets}</dd>
-                      </div>
-                      <div>
-                        <dt>Booked</dt>
-                        <dd>{formatDateTime(booking.bookedAt)}</dd>
-                      </div>
-                      <div>
-                        <dt>Total</dt>
-                        <dd>{formatAmount(booking.totalPrice)}</dd>
-                      </div>
-                    </dl>
-
-                    {canCancelBooking(booking) && (
-                      <button
-                        className="danger-button ticket-cancel"
-                        disabled={cancellingId !== null || loading}
-                        onClick={() => void handleCancel(booking)}
-                        type="button"
-                      >
-                        {cancellingId === booking.id
-                          ? 'Cancelling…'
-                          : 'Cancel booking'}
-                      </button>
-                    )}
-                  </div>
-                </article>
+                </EventTicketCard>
               )
             })}
           </div>

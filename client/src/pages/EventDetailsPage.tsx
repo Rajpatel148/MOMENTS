@@ -146,7 +146,7 @@ function EventDetailsPage() {
         throw new Error('The booking could not be verified. Check My Tickets.')
       }
 
-      navigate('/payment/success', {
+      navigate('/booking/success', {
         state: {
           confirmation: {
             userId: booking.userId,
@@ -281,17 +281,6 @@ function EventDetailsPage() {
             </div>
 
             <aside className="booking-panel surface-card">
-              <div className="booking-panel__header">
-                <div>
-                  <h2 className="booking-panel__price">
-                    From {formatAmount(event.ticketPrice)}
-                  </h2>
-                  <p className="booking-panel__caption">
-                    Price per ticket. No surprises later.
-                  </p>
-                </div>
-              </div>
-
               {errorMessage && (
                 <p className="field-message field-message--error" role="alert">
                   {errorMessage}
@@ -306,81 +295,97 @@ function EventDetailsPage() {
                 </p>
               )}
 
-              <form className="booking-form" onSubmit={handleBookingSubmit}>
-                <fieldset
-                  className="ticket-quantity-field"
-                  disabled={bookingUnavailable}
-                >
-                  <legend className="label" id="ticket-quantity-label">
-                    Number of tickets
-                  </legend>
-                  <div
-                    aria-describedby={
-                      quantityError ? 'ticket-quantity-error' : undefined
-                    }
-                    aria-labelledby="ticket-quantity-label"
-                    className="ticket-quantity-stepper"
-                    role="group"
-                  >
-                    <button
-                      aria-controls="ticket-quantity-value"
-                      aria-label="Decrease ticket quantity"
-                      disabled={bookingUnavailable || tickets <= 1}
-                      onClick={() => adjustQuantity(-1)}
-                      type="button"
-                    >
-                      <Minus aria-hidden="true" size={20} />
-                    </button>
-                    <output
-                      aria-live="polite"
-                      id="ticket-quantity-value"
-                    >
-                      {quantity}
-                    </output>
-                    <button
-                      aria-controls="ticket-quantity-value"
-                      aria-label="Increase ticket quantity"
-                      disabled={
-                        bookingUnavailable ||
-                        !event ||
-                        tickets >= event.availableSeats
-                      }
-                      onClick={() => adjustQuantity(1)}
-                      type="button"
-                    >
-                      <Plus aria-hidden="true" size={20} />
-                    </button>
+              <div className="booking-panel__columns">
+                <div className="booking-panel__price-summary">
+                  <div className="booking-panel__header">
+                    <div>
+                      <h2 className="booking-panel__price">
+                        From {formatAmount(event.ticketPrice)}
+                      </h2>
+                      <p className="booking-panel__caption">
+                        Price per ticket. No surprises later.
+                      </p>
+                    </div>
                   </div>
-                  {quantityError && (
-                    <p
-                      className="field-message field-message--error"
-                      id="ticket-quantity-error"
-                      role="alert"
-                    >
-                      {quantityError}
-                    </p>
-                  )}
-                </fieldset>
-
-                <div className="booking-summary">
-                  <span>
-                    {selectedTicketsAreValid ? `${tickets} tickets` : 'Tickets'}
-                  </span>
-                  <span>{displayedTotal}</span>
-                  <strong>Total</strong>
-                  <strong>{displayedTotal}</strong>
+                  <div className="booking-summary">
+                    <span>
+                      {selectedTicketsAreValid
+                        ? `${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}`
+                        : 'Tickets'}
+                    </span>
+                    <span>{displayedTotal}</span>
+                    <strong>Total</strong>
+                    <strong>{displayedTotal}</strong>
+                  </div>
                 </div>
 
-                <Button
-                  className="booking-submit"
-                  disabled={bookingDisabled}
-                  loading={submitting}
-                  loadingLabel="Creating booking"
-                  type="submit"
-                >
-                  BUY NOW
-                </Button>
-              </form>
+                <form className="booking-form" onSubmit={handleBookingSubmit}>
+                  <fieldset
+                    className="ticket-quantity-field"
+                    disabled={bookingUnavailable}
+                  >
+                    <legend className="label" id="ticket-quantity-label">
+                      Number of tickets
+                    </legend>
+                    <div
+                      aria-describedby={
+                        quantityError ? 'ticket-quantity-error' : undefined
+                      }
+                      aria-labelledby="ticket-quantity-label"
+                      className="ticket-quantity-stepper"
+                      role="group"
+                    >
+                      <button
+                        aria-controls="ticket-quantity-value"
+                        aria-label="Decrease ticket quantity"
+                        disabled={bookingUnavailable || tickets <= 1}
+                        onClick={() => adjustQuantity(-1)}
+                        type="button"
+                      >
+                        <Minus aria-hidden="true" size={20} />
+                      </button>
+                      <output
+                        aria-live="polite"
+                        id="ticket-quantity-value"
+                      >
+                        {quantity}
+                      </output>
+                      <button
+                        aria-controls="ticket-quantity-value"
+                        aria-label="Increase ticket quantity"
+                        disabled={
+                          bookingUnavailable ||
+                          !event ||
+                          tickets >= event.availableSeats
+                        }
+                        onClick={() => adjustQuantity(1)}
+                        type="button"
+                      >
+                        <Plus aria-hidden="true" size={20} />
+                      </button>
+                    </div>
+                    {quantityError && (
+                      <p
+                        className="field-message field-message--error"
+                        id="ticket-quantity-error"
+                        role="alert"
+                      >
+                        {quantityError}
+                      </p>
+                    )}
+                  </fieldset>
+
+                  <Button
+                    className="booking-submit"
+                    disabled={bookingDisabled}
+                    loading={submitting}
+                    loadingLabel="Creating booking"
+                    type="submit"
+                  >
+                    BUY NOW
+                  </Button>
+                </form>
+              </div>
 
               <p className="caption booking-demo-note">
                 Continuing creates your booking. Checkout is a demonstration

@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Check } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import AppLoader from '../components/common/AppLoader'
 import { formatAmount, formatDateTime } from '../utils/formatters'
 import './userPages.css'
 
@@ -61,33 +60,21 @@ function readConfirmation(
   }
 }
 
-function PaymentSuccessPage() {
+function BookingSuccessPage() {
   const { user } = useAuth()
   const location = useLocation()
   const confirmation = useMemo(
     () => readConfirmation(location.state, user?.id),
     [location.state, user?.id],
   )
-  const [processing, setProcessing] = useState(Boolean(confirmation))
-
-  useEffect(() => {
-    if (!confirmation) {
-      setProcessing(false)
-      return
-    }
-
-    setProcessing(true)
-    const timeout = window.setTimeout(() => setProcessing(false), 900)
-    return () => window.clearTimeout(timeout)
-  }, [confirmation])
 
   if (!confirmation) {
     return (
       <section className="page-container section-spacing user-status">
-        <p className="home-eyebrow">No checkout to show</p>
+        <p className="home-eyebrow">No recent booking found</p>
         <h1 className="page-heading">Your bookings are in My Tickets</h1>
         <p className="body-small mt-base">
-          This demo confirmation is only available immediately after a booking.
+          You can review your confirmed bookings in My Tickets.
         </p>
         <Link className="primary-button mt-base" to="/my-tickets">
           Go to My Tickets
@@ -96,52 +83,28 @@ function PaymentSuccessPage() {
     )
   }
 
-  if (processing) {
-    return (
-      <section
-        className="page-container section-spacing payment-demo"
-        aria-busy="true"
-      >
-        <AppLoader label="Running the demo checkout animation" size="section" />
-        <p className="home-eyebrow">Demonstration only</p>
-        <h1 className="page-heading">Finishing your demo checkout</h1>
-        <p className="body-small">
-          Your booking has been created. This animation does not process a
-          payment.
-        </p>
-      </section>
-    )
-  }
-
   return (
-    <section className="page-container section-spacing payment-demo">
-      <div className="payment-success-mark" aria-hidden="true">
+    <section className="page-container section-spacing booking-success">
+      <div className="booking-success__mark" aria-hidden="true">
         <Check />
       </div>
-      <p className="home-eyebrow">Demonstration only</p>
+      <p className="home-eyebrow">Booking confirmed</p>
       <h1 className="page-heading">Your tickets are confirmed.</h1>
-      <p className="body-large">
-        Your booking is confirmed. No payment was made.
-      </p>
+      <p className="body-large">Your booking is confirmed.</p>
 
-      <div className="confirmation-card surface-card">
+      <div className="booking-confirmation-card surface-card">
         <h2 className="card-heading">{confirmation.eventName}</h2>
         <p className="body-small">{confirmation.venue}</p>
         <p className="body-small">
           {formatDateTime(confirmation.dateTime)}
         </p>
-        <div className="confirmation-card__summary">
+        <div className="booking-confirmation-card__summary">
           <span>{confirmation.tickets} tickets</span>
           <strong>{formatAmount(confirmation.totalPrice)}</strong>
         </div>
       </div>
 
-      <p className="caption payment-demo-disclaimer">
-        This is a visual checkout simulation. No payment gateway was used and
-        no card or banking information was collected.
-      </p>
-
-      <div className="payment-demo__actions">
+      <div className="booking-success__actions">
         <Link className="primary-button" to="/my-tickets">
           View My Tickets
         </Link>
@@ -153,4 +116,4 @@ function PaymentSuccessPage() {
   )
 }
 
-export default PaymentSuccessPage
+export default BookingSuccessPage

@@ -19,7 +19,7 @@ import EventDetailsPage from './pages/EventDetailsPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import MyTicketsPage from './pages/MyTicketsPage'
-import PaymentSuccessPage from './pages/PaymentSuccessPage'
+import BookingSuccessPage from './pages/BookingSuccessPage'
 import SignupPage from './pages/SignupPage'
 import {
   AdminRoute,
@@ -60,7 +60,7 @@ const router = createBrowserRouter([
         children: [
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'events/:id', element: <EventDetailsPage /> },
-          { path: 'payment/success', element: <PaymentSuccessPage /> },
+          { path: 'booking/success', element: <BookingSuccessPage /> },
           { path: 'my-tickets', element: <MyTicketsPage /> },
           { path: 'account', element: <AccountPage /> },
         ],
