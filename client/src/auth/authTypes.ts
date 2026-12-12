@@ -5,6 +5,9 @@ export interface AuthUser {
   name: string
   email: string
   role: UserRole
+  city?: string | null
+  state?: string | null
+  country?: string | null
 }
 
 export interface AuthSession {
@@ -29,7 +32,10 @@ export function isAuthUser(value: unknown): value is AuthUser {
     typeof user.id === 'string' &&
     typeof user.name === 'string' &&
     typeof user.email === 'string' &&
-    (user.role === 'USER' || user.role === 'ADMIN')
+    (user.role === 'USER' || user.role === 'ADMIN') &&
+    (user.city === undefined || user.city === null || typeof user.city === 'string') &&
+    (user.state === undefined || user.state === null || typeof user.state === 'string') &&
+    (user.country === undefined || user.country === null || typeof user.country === 'string')
   )
 }
 

@@ -90,6 +90,28 @@ describe("PATCH /api/auth/me", () => {
       expect(response.body.data.user.country).toBe("India");
     });
 
+    it("should clear nullable location details", async () => {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          city: "Ahmedabad",
+          state: "Gujarat",
+          country: "India",
+        },
+      });
+
+      const response = await updateAccount(userToken, {
+        city: null,
+        state: null,
+        country: null,
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.user.city).toBeNull();
+      expect(response.body.data.user.state).toBeNull();
+      expect(response.body.data.user.country).toBeNull();
+    });
+
     it("should update multiple fields together", async () => {
       const response = await updateAccount(userToken, {
         name: "Updated Name",
@@ -129,6 +151,14 @@ describe("PATCH /api/auth/me", () => {
     it("should reject an empty name", async () => {
       const response = await updateAccount(userToken, {
         name: "",
+      });
+
+      expect(response.status).toBe(400);
+    });
+
+    it("should reject a location value shorter than the supported minimum", async () => {
+      const response = await updateAccount(userToken, {
+        city: "A",
       });
 
       expect(response.status).toBe(400);

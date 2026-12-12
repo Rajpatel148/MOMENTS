@@ -29,7 +29,9 @@ interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<AuthUser>
   logout: () => Promise<void>
   expireSession: (notice: string) => void
-  updateUserProfile: (profile: Pick<AuthUser, 'name' | 'email'>) => void
+  updateUserProfile: (
+    profile: Pick<AuthUser, 'name' | 'email' | 'city' | 'state' | 'country'>,
+  ) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -126,7 +128,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearSession(notice)
   }
 
-  function updateUserProfile(profile: Pick<AuthUser, 'name' | 'email'>) {
+  function updateUserProfile(
+    profile: Pick<AuthUser, 'name' | 'email' | 'city' | 'state' | 'country'>,
+  ) {
     if (!state.session) {
       throw new Error('Cannot update a profile without an active session.')
     }

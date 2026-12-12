@@ -50,7 +50,36 @@ describe("POST /api/auth/login", () => {
       name: "Login User",
       email: testEmail,
       role: "USER",
+      city: null,
+      state: null,
+      country: null,
     });
+  });
+
+  it("includes saved location details in the login profile", async () => {
+    await prisma.user.update({
+      where: { email: testEmail },
+      data: {
+        city: "Ahmedabad",
+        state: "Gujarat",
+        country: "India",
+      },
+    });
+
+    const res = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: testEmail,
+        password: "Password123",
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.user).toMatchObject({
+      city: "Ahmedabad",
+      state: "Gujarat",
+      country: "India",
+    });
+    expect(res.body.data.user.password).toBeUndefined();
   });
 
   it("should reject login with incorrect password", async () => {

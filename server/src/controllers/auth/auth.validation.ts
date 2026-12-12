@@ -14,11 +14,11 @@ export const updateAccountSchema = z.object({
     .transform((value) => value.toLowerCase())
     .optional(),
 
-  city: z.string().trim().min(2).max(100).optional(),
+  city: z.string().trim().min(2).max(100).nullable().optional(),
 
-  state: z.string().trim().min(2).max(100).optional(),
+  state: z.string().trim().min(2).max(100).nullable().optional(),
 
-  country: z.string().trim().min(2).max(100).optional(),
+  country: z.string().trim().min(2).max(100).nullable().optional(),
 })
 .strict()
 .refine(

@@ -5,9 +5,9 @@ export const updateAccount = async (
   data: {
     name?: string;
     email?: string;
-    city?: string;
-    state?: string;
-    country?: string;
+    city?: string | null;
+    state?: string | null;
+    country?: string | null;
   }
 ) => {
   return prisma.user.update({

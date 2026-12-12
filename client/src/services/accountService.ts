@@ -22,6 +22,9 @@ interface ApiResponse<T> {
 export async function updateAccount(input: {
   name?: string
   email?: string
+  city?: string | null
+  state?: string | null
+  country?: string | null
 }): Promise<AccountProfile> {
   const { data: response } = await apiClient.patch<
     ApiResponse<{ user: AccountProfile }>

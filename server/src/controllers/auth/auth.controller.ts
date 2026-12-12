@@ -218,6 +218,9 @@ export const login: RequestHandler<
         email: true,
         role: true,
         password: true,
+        city: true,
+        state: true,
+        country: true,
       },
     });
 
@@ -239,6 +242,9 @@ export const login: RequestHandler<
       name: user.name,
       email: user.email,
       role: user.role,
+      city: user.city,
+      state: user.state,
+      country: user.country,
     };
 
     res.status(200).json(
