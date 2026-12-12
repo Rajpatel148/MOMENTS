@@ -61,10 +61,10 @@ function SignupPage() {
   return (
     <section className="public-form-section page-container section-spacing">
       <div className="public-form">
-        <p className="home-eyebrow">Make tonight yours</p>
+        {/* <p className="home-eyebrow">Make tonight yours</p> */}
         <h1 className="page-heading">Sign up</h1>
         <p className="body-small">
-          Create an account to find and book your next night out.
+          Create an account to find and book your next event.
         </p>
 
         {errorMessage && (
@@ -120,7 +120,7 @@ function SignupPage() {
         </form>
 
         <p className="public-form__switch">
-          Already have an account? <Link to="/login">Log in</Link>
+          Already have an account? <Link className='underline' to="/login">Log in</Link>
         </p>
       </div>
     </section>

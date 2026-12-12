@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { getApiErrorMessage } from "../../services/apiClient";
 
@@ -136,7 +136,11 @@ function AppFooter({ type }: { type: "public" | "user" }) {
 
 function LayoutShell({ type }: { type: LayoutType }) {
   const links = navigation[type];
+  const location = useLocation();
   const isAuthenticatedLayout = type !== "public";
+  const isPublicAuthPage =
+    type === "public" &&
+    (location.pathname === "/login" || location.pathname === "/signup");
   const brandPath =
     type === "public"
       ? "/"
@@ -146,7 +150,11 @@ function LayoutShell({ type }: { type: LayoutType }) {
 
   return (
     <>
-      <header className="border-b border-border">
+      <header
+        className={
+          isPublicAuthPage ? "public-auth-header" : "border-b border-border"
+        }
+      >
         <nav
           className="page-container flex flex-wrap items-center justify-between gap-base py-base"
           aria-label="Primary navigation"

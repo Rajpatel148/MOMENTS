@@ -3,15 +3,35 @@
 }
 
 .dashboard-hero {
-  padding-block: var(--spacing-3xl);
+  padding-block: var(--spacing-base);
   color: var(--color-background);
-  background: var(--color-primary);
+  background: #1a1a1a;
 }
 
 .dashboard-hero__inner {
   display: grid;
+  align-items: center;
+  gap: var(--spacing-1xl);
+}
+
+.dashboard-hero__content {
+  display: grid;
   justify-items: start;
   gap: var(--spacing-lg);
+}
+
+.dashboard-hero__image {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+}
+
+.dashboard-hero__image img {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  height: auto;
+  object-fit: contain;
 }
 
 .dashboard-hero .home-eyebrow {
@@ -438,6 +458,15 @@
 @media (min-width: 768px) {
   .dashboard-hero {
     padding-block: var(--spacing-4xl);
+  }
+
+  .dashboard-hero__inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: var(--spacing-3xl);
+  }
+
+  .dashboard-hero__image {
+    justify-items: end;
   }
 
   .dashboard-filters {

@@ -65,7 +65,7 @@ function LoginPage() {
   return (
     <section className="public-form-section page-container section-spacing">
       <div className="public-form">
-        <p className="home-eyebrow">Welcome back</p>
+        {/* <p className="home-eyebrow">Welcome back</p> */}
         <h1 className="page-heading">Log in</h1>
         <p className="body-small">
           Pick up where the night left off.
@@ -114,7 +114,7 @@ function LoginPage() {
         </form>
 
         <p className="public-form__switch">
-          New to AfterHours? <Link to="/signup">Create an account</Link>
+          New to MOMENTS? <Link className='underline' to="/signup">Create an account</Link>
         </p>
       </div>
     </section>
