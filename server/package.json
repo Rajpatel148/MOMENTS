@@ -7,7 +7,7 @@
     "dev": "nodemon src/index.ts",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage --runInBand --coverageReporters=html"
   },
   "keywords": [
     "zero",
