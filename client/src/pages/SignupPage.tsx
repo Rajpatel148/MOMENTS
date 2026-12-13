@@ -72,6 +72,7 @@ function SignupPage() {
             label="Name"
             name="name"
             required
+            placeholder='alex'
           />
           <TextInput
             autoComplete="email"
@@ -79,6 +80,7 @@ function SignupPage() {
             name="email"
             required
             type="email"
+            placeholder='alex@gmail.com'
           />
           <TextInput
             autoComplete="new-password"
@@ -87,18 +89,21 @@ function SignupPage() {
             name="password"
             required
             type="password"
+            placeholder='******'
           />
           <div className="public-form__location">
-            <TextInput autoComplete="address-level2" label="City" name="city" />
+            <TextInput autoComplete="address-level2" label="City" name="city"placeholder='Ahmedabad' />
             <TextInput
               autoComplete="address-level1"
               label="State"
               name="state"
+              placeholder='Gujarat'
             />
             <TextInput
               autoComplete="country-name"
               label="Country"
               name="country"
+              placeholder='India'
             />
           </div>
           <Button

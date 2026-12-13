@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import {
   CalendarDays,
   CircleDollarSign,
+  Bookmark,
   MapPin,
   Search,
   Tag,
@@ -13,6 +14,7 @@ import { useBookmarks } from "../bookmarks/BookmarkContext";
 import AppLoader from "../components/common/AppLoader";
 import EventCard from "../components/events/EventCard";
 import { RangeSlider } from "../components/base/slider/slider";
+import { ToggleGroup } from "../components/ui/ToggleGroup";
 import { getApiErrorMessage } from "../services/apiClient";
 import { listAllEvents, type EventRecord } from "../services/eventService";
 import { formatAmount } from "../utils/formatters";
@@ -270,28 +272,31 @@ function DashboardPage() {
           )}
         </div>
 
-        <div
+        <ToggleGroup
           aria-label="Event listing filter"
           className="dashboard-event-scope mb-base"
-          role="group"
-        >
-          <button
-            aria-pressed={eventScope === "all"}
-            className="dashboard-event-scope__button"
-            onClick={() => chooseEventScope("all")}
-            type="button"
-          >
-            All Events
-          </button>
-          <button
-            aria-pressed={eventScope === "bookmarked"}
-            className="dashboard-event-scope__button"
-            onClick={() => chooseEventScope("bookmarked")}
-            type="button"
-          >
-            Bookmarked
-          </button>
-        </div>
+          onValueChange={chooseEventScope}
+          options={[
+            {
+              value: "all",
+              label: "All events",
+              icon: <CalendarDays aria-hidden="true" size={16} />,
+              count: !loading && !errorMessage ? events.length : undefined,
+              countLabel: `${events.length} events`,
+            },
+            {
+              value: "bookmarked",
+              label: "Saved",
+              icon: <Bookmark aria-hidden="true" size={16} />,
+              count:
+                !bookmarksLoading && !bookmarksError
+                  ? bookmarks.length
+                  : undefined,
+              countLabel: `${bookmarks.length} saved events`,
+            },
+          ]}
+          value={eventScope}
+        />
 
         <form
           className="dashboard-filters surface-card"

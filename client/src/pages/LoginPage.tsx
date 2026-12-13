@@ -85,6 +85,7 @@ function LoginPage() {
             name="email"
             required
             type="email"
+            placeholder='alex@gmail.com'
           />
           <TextInput
             autoComplete="current-password"
@@ -92,6 +93,7 @@ function LoginPage() {
             name="password"
             required
             type="password"
+            placeholder='*******'
           />
           <Button
             className="public-form__submit"
