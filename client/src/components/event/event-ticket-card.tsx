@@ -1,8 +1,8 @@
 import {
   forwardRef,
-  useState,
   type ComponentPropsWithoutRef,
 } from "react";
+import toast from "react-hot-toast";
 import { Clock, Copy, MapPin, Ticket, UserRound } from "lucide-react";
 
 import { formatDateTime } from "../../utils/formatters";
@@ -98,23 +98,20 @@ export const EventTicketCard = forwardRef<
     },
     ref,
   ) => {
-    const [copyFeedback, setCopyFeedback] = useState("");
     const eventDate = getEventDateParts(eventDateTime);
 
     async function handleCopyBookingId() {
-      setCopyFeedback("");
-
       if (typeof navigator === "undefined" || !navigator.clipboard) {
-        setCopyFeedback("Clipboard is unavailable in this browser.");
+        toast.error("Clipboard is unavailable in this browser.");
         return;
       }
 
       try {
         await navigator.clipboard.writeText(bookingId);
-        setCopyFeedback("Booking ID copied.");
+        toast.success("Booking ID copied.");
       } catch (error) {
         console.error("Could not copy the ticket booking ID:", error);
-        setCopyFeedback("Could not copy the booking ID.");
+        toast.error("Could not copy the booking ID.");
       }
     }
 
@@ -253,11 +250,6 @@ export const EventTicketCard = forwardRef<
                 Copy
               </button>
             </div>
-            {copyFeedback && (
-              <p className="mt-1 text-[10px] text-neutral-600" role="status">
-                {copyFeedback}
-              </p>
-            )}
           </div>
 
           {children && (

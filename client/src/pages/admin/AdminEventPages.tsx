@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAdminApiError } from './useAdminApiError'
 import AppLoader from '../../components/common/AppLoader'
@@ -23,7 +24,6 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
   const [loading, setLoading] = useState(mode === 'edit')
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
   const submittingRef = useRef(false)
@@ -55,12 +55,12 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
       } catch (error) {
         if (!controller.signal.aborted && !handleAdminApiError(error)) {
           setEvent(null)
-          setLoadError(
-            getApiErrorMessage(
-              error,
-              'Event details could not be loaded. Please try again.',
-            ),
+          const message = getApiErrorMessage(
+            error,
+            'Event details could not be loaded. Please try again.',
           )
+          setLoadError(message)
+          toast.error(message)
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -80,7 +80,6 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
 
     submittingRef.current = true
     setSubmitting(true)
-    setSubmitError('')
 
     try {
       let savedEvent: EventRecord
@@ -89,7 +88,7 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
       } else if (id) {
         savedEvent = await updateAdminEvent(id, input)
       } else {
-        setSubmitError('This event cannot be updated without its database ID.')
+        toast.error('This event cannot be updated without its database ID.')
         return
       }
 
@@ -102,7 +101,7 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
       })
     } catch (error) {
       if (!handleAdminApiError(error)) {
-        setSubmitError(
+        toast.error(
           getApiErrorMessage(
             error,
             `The event could not be ${mode === 'create' ? 'created' : 'updated'}.`,
@@ -135,8 +134,7 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
       )}
 
       {!loading && loadError && (
-        <div className="admin-feedback admin-feedback--error" role="alert">
-          <p>{loadError}</p>
+        <div className="admin-feedback admin-feedback--error">
           <Button
             onClick={() => setRetryCount((count) => count + 1)}
             variant="secondary"
@@ -161,7 +159,6 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
       {!loading && !loadError && !notFound && (isCreate || event) && (
         <div className="admin-form-panel surface-card">
           <AdminEventForm
-            errorMessage={submitError}
             event={event ?? undefined}
             onSubmit={handleSubmit}
             submitLabel={isCreate ? 'Create event' : 'Save event'}

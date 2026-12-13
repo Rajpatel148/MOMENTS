@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import AppLoader from '../components/common/AppLoader'
@@ -29,7 +30,6 @@ function MyTicketsPage() {
   const [result, setResult] = useState<BookingPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
   const [page, setPage] = useState(1)
   const [retryCount, setRetryCount] = useState(0)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
@@ -50,12 +50,12 @@ function MyTicketsPage() {
         )
       } catch (error) {
         if (!controller.signal.aborted) {
-          setErrorMessage(
-            getApiErrorMessage(
-              error,
-              'Your tickets could not be loaded. Please try again.',
-            ),
+          const message = getApiErrorMessage(
+            error,
+            'Your tickets could not be loaded. Please try again.',
           )
+          setErrorMessage(message)
+          toast.error(message)
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -82,16 +82,15 @@ function MyTicketsPage() {
 
     setCancellingId(booking.id)
     setErrorMessage('')
-    setSuccessMessage('')
 
     try {
       await cancelBooking(booking.id)
-      setSuccessMessage('Booking cancelled. Your ticket list is up to date.')
+      toast.success('Booking cancelled. Your ticket list is up to date.')
       setLoading(true)
       try {
         setResult(await getMyBookings({ page, limit: PAGE_SIZE }))
       } catch (refreshError) {
-        setErrorMessage(
+        toast.error(
           `Booking cancelled, but ${getApiErrorMessage(
             refreshError,
             'your tickets could not be refreshed. Please try again.',
@@ -99,7 +98,7 @@ function MyTicketsPage() {
         )
       }
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         getApiErrorMessage(
           error,
           'This booking could not be cancelled. Please try again.',
@@ -130,17 +129,6 @@ function MyTicketsPage() {
           </button>
         </div>
       </div>
-
-      {successMessage && (
-        <p className="form-success my-tickets-feedback" role="status">
-          {successMessage}
-        </p>
-      )}
-      {errorMessage && (
-        <p className="field-message field-message--error my-tickets-feedback" role="alert">
-          {errorMessage}
-        </p>
-      )}
 
       {loading && (
         <div className="user-status" aria-busy="true">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import {
   CalendarDays,
   CircleDollarSign,
@@ -99,12 +100,12 @@ function DashboardPage() {
       } catch (error) {
         if (!controller.signal.aborted) {
           setEvents([]);
-          setErrorMessage(
-            getApiErrorMessage(
-              error,
-              "Events could not be loaded. Please try again.",
-            ),
+          const message = getApiErrorMessage(
+            error,
+            "Events could not be loaded. Please try again.",
           );
+          setErrorMessage(message);
+          toast.error(message);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -534,8 +535,8 @@ function DashboardPage() {
         )}
 
         {!loading && errorMessage && (
-          <div className="user-status error-state" role="alert">
-            <p>{errorMessage}</p>
+          <div className="user-status error-state">
+            <h2 className="card-heading">Events unavailable</h2>
             <button
               className="secondary-button mt-base"
               onClick={() => setRetryCount((count) => count + 1)}
@@ -595,8 +596,8 @@ function DashboardPage() {
             </div>
           )}
         {!loading && !errorMessage && bookmarkFilterError && (
-          <div className="user-status error-state" role="alert">
-            <p>{bookmarkFilterError}</p>
+          <div className="user-status error-state">
+            <h2 className="card-heading">Bookmarks unavailable</h2>
             <button
               className="secondary-button mt-base"
               onClick={() => void refreshBookmarks()}

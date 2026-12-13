@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import toast from 'react-hot-toast'
 import { useAuth } from '../auth/AuthContext'
 import { getApiErrorMessage } from '../services/apiClient'
 import {
@@ -50,20 +51,17 @@ export function BookmarkProvider({ children }: { children: ReactNode }) {
   const [checkingStatusIds, setCheckingStatusIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
-  const [notice, setNotice] = useState<BookmarkNotice | null>(null)
   const userId = user?.id
   const requestId = useRef(0)
   const loadedUserIdRef = useRef(user?.id)
   const pendingRef = useRef(new Set<string>())
   const checkingStatusRef = useRef(new Set<string>())
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
   const showNotice = useCallback((nextNotice: BookmarkNotice) => {
-    if (noticeTimer.current) {
-      clearTimeout(noticeTimer.current)
+    if (nextNotice.kind === 'success') {
+      toast.success(nextNotice.message)
+    } else {
+      toast.error(nextNotice.message)
     }
-    setNotice(nextNotice)
-    noticeTimer.current = setTimeout(() => setNotice(null), 3200)
   }, [])
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -100,12 +98,12 @@ export function BookmarkProvider({ children }: { children: ReactNode }) {
       }
     } catch (requestError) {
       if (!signal?.aborted && currentRequest === requestId.current) {
-        setError(
-          getApiErrorMessage(
-            requestError,
-            'Your bookmarks could not be loaded. Please try again.',
-          ),
+        const message = getApiErrorMessage(
+          requestError,
+          'Your bookmarks could not be loaded. Please try again.',
         )
+        setError(message)
+        toast.error(message)
       }
     } finally {
       if (!signal?.aborted && currentRequest === requestId.current) {
@@ -122,15 +120,6 @@ export function BookmarkProvider({ children }: { children: ReactNode }) {
       controller.abort()
     }
   }, [refresh])
-
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) {
-        clearTimeout(noticeTimer.current)
-      }
-    },
-    [],
-  )
 
   const toggleBookmark = useCallback(
     async (event: EventRecord) => {
@@ -277,15 +266,6 @@ export function BookmarkProvider({ children }: { children: ReactNode }) {
   return (
     <BookmarkContext.Provider value={value}>
       {children}
-      {notice && (
-        <div
-          aria-live={notice.kind === 'error' ? 'assertive' : 'polite'}
-          className={`bookmark-toast bookmark-toast--${notice.kind}`}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-        >
-          {notice.message}
-        </div>
-      )}
     </BookmarkContext.Provider>
   )
 }

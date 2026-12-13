@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import toast from 'react-hot-toast'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   CalendarDays,
@@ -11,10 +12,10 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useBookmarks } from '../bookmarks/BookmarkContext'
-import AppLoader from '../components/common/AppLoader'
 import EventArtwork from '../components/events/EventArtwork'
 import BookmarkButton from '../components/events/BookmarkButton'
 import Button from '../components/ui/Button'
+import useLoader from '../hooks/useLoader'
 import { getApiErrorMessage } from '../services/apiClient'
 import { createBooking } from '../services/bookingService'
 import { getEventById, type EventRecord } from '../services/eventService'
@@ -29,6 +30,7 @@ function EventDetailsPage() {
     loading: bookmarksLoading,
   } = useBookmarks()
   const navigate = useNavigate()
+  const { setIsLoading } = useLoader()
   const [event, setEvent] = useState<EventRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -56,12 +58,15 @@ function EventDetailsPage() {
 
     async function loadEvent() {
       if (!id) {
-        setErrorMessage('This event could not be found.')
+        const message = 'This event could not be found.'
+        setErrorMessage(message)
+        toast.error(message)
         setLoading(false)
         return
       }
 
       setLoading(true)
+      setIsLoading(true)
       setErrorMessage('')
 
       try {
@@ -70,6 +75,7 @@ function EventDetailsPage() {
           if (result) {
             setEvent(result)
           } else {
+            toast.error('This event could not be found.')
             setEvent(null)
             setErrorMessage('This event could not be found.')
           }
@@ -77,23 +83,27 @@ function EventDetailsPage() {
       } catch (error) {
         if (!controller.signal.aborted) {
           setEvent(null)
-          setErrorMessage(
-            getApiErrorMessage(
-              error,
-              'Event details could not be loaded. Please try again.',
-            ),
+          const message = getApiErrorMessage(
+            error,
+            'Event details could not be loaded. Please try again.',
           )
+          setErrorMessage(message)
+          toast.error(message)
         }
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false)
+          setIsLoading(false)
         }
       }
     }
 
     void loadEvent()
-    return () => controller.abort()
-  }, [id, retryCount])
+    return () => {
+      controller.abort()
+      setIsLoading(false)
+    }
+  }, [id, retryCount, setIsLoading])
 
   const tickets = Number(quantity)
   const selectedTicketsAreValid =
@@ -180,7 +190,7 @@ function EventDetailsPage() {
         },
       })
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         getApiErrorMessage(
           error,
           'Your booking could not be completed. Please try again.',
@@ -193,20 +203,13 @@ function EventDetailsPage() {
   }
 
   if (loading) {
-    return (
-      <section className="page-container section-spacing user-status" aria-busy="true">
-        <AppLoader label="Loading event details" size="section" />
-      </section>
-    )
+    return null
   }
 
   if (errorMessage && !event) {
     return (
       <section className="page-container section-spacing user-status error-state">
         <h1 className="page-heading">Event unavailable</h1>
-        <p className="mt-base" role="alert">
-          {errorMessage}
-        </p>
         <button
           className="secondary-button mt-base"
           onClick={() => setRetryCount((count) => count + 1)}
@@ -306,11 +309,6 @@ function EventDetailsPage() {
             </div>
 
             <aside className="booking-panel surface-card">
-              {errorMessage && (
-                <p className="field-message field-message--error" role="alert">
-                  {errorMessage}
-                </p>
-              )}
               {soldOut && (
                 <p className="badge badge--sold-out">Sold out</p>
               )}

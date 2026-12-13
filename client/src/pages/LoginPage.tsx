@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import toast from 'react-hot-toast'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import TextInput from '../components/ui/TextInput'
@@ -24,26 +25,32 @@ function LoginPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState(() =>
-    readLocationMessage(location.state, 'logoutError'),
-  )
-  const [successMessage] = useState(() =>
-    readLocationMessage(location.state, 'successMessage'),
-  )
-  const [sessionMessage] = useState(() =>
-    readLocationMessage(location.state, 'sessionMessage'),
-  )
+  const logoutError = readLocationMessage(location.state, 'logoutError')
+  const successMessage = readLocationMessage(location.state, 'successMessage')
+  const sessionMessage = readLocationMessage(location.state, 'sessionMessage')
+
+  useEffect(() => {
+    if (logoutError) {
+      toast.error(logoutError, { id: `logout-error-${location.key}` })
+    }
+    if (successMessage) {
+      toast.success(successMessage, { id: `login-success-${location.key}` })
+    }
+    const notice = sessionNotice || sessionMessage
+    if (notice) {
+      toast.error(notice, { id: `session-notice-${location.key}` })
+    }
+  }, [location.key, logoutError, sessionMessage, sessionNotice, successMessage])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setErrorMessage('')
 
     const formData = new FormData(event.currentTarget)
     const email = String(formData.get('email') ?? '').trim()
     const password = String(formData.get('password') ?? '')
 
     if (!email || !password) {
-      setErrorMessage('Enter your email and password.')
+      toast.error('Enter your email and password.')
       return
     }
 
@@ -54,7 +61,7 @@ function LoginPage() {
         replace: true,
       })
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         getApiErrorMessage(error, 'Unable to log in. Please try again.'),
       )
     } finally {
@@ -70,22 +77,6 @@ function LoginPage() {
         <p className="body-small">
           Pick up where the night left off.
         </p>
-
-        {successMessage && (
-          <p className="form-success" role="status">
-            {successMessage}
-          </p>
-        )}
-        {(sessionNotice || sessionMessage) && (
-          <p className="text-warning" role="status">
-            {sessionNotice || sessionMessage}
-          </p>
-        )}
-        {errorMessage && (
-          <p className="field-message field-message--error" role="alert">
-            {errorMessage}
-          </p>
-        )}
 
         <form className="public-form__fields" onSubmit={handleSubmit}>
           <TextInput

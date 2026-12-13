@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import toast from 'react-hot-toast'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import TextInput from '../components/ui/TextInput'
@@ -9,11 +10,9 @@ import './publicPages.css'
 function SignupPage() {
   const navigate = useNavigate()
   const [submitting, setSubmitting] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setErrorMessage('')
 
     const formData = new FormData(event.currentTarget)
     const name = String(formData.get('name') ?? '').trim()
@@ -24,12 +23,12 @@ function SignupPage() {
     const country = String(formData.get('country') ?? '').trim()
 
     if (!name || !email || !password) {
-      setErrorMessage('Name, email, and password are required.')
+      toast.error('Name, email, and password are required.')
       return
     }
 
     if (password.length < 8) {
-      setErrorMessage('Password must be at least 8 characters long.')
+      toast.error('Password must be at least 8 characters long.')
       return
     }
 
@@ -50,7 +49,7 @@ function SignupPage() {
         },
       })
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         getApiErrorMessage(error, 'Unable to create your account. Please try again.'),
       )
     } finally {
@@ -66,12 +65,6 @@ function SignupPage() {
         <p className="body-small">
           Create an account to find and book your next event.
         </p>
-
-        {errorMessage && (
-          <p className="field-message field-message--error" role="alert">
-            {errorMessage}
-          </p>
-        )}
 
         <form className="public-form__fields" onSubmit={handleSubmit}>
           <TextInput

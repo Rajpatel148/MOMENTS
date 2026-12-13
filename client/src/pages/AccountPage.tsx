@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import toast from 'react-hot-toast'
 import { useAuth } from '../auth/AuthContext'
 import Button from '../components/ui/Button'
 import TextInput from '../components/ui/TextInput'
@@ -22,8 +23,6 @@ function AccountPage() {
   const [country, setCountry] = useState(user?.country ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const [errorMessage, setErrorMessage] = useState('')
-  const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => {
     setName(user?.name ?? '')
@@ -48,8 +47,6 @@ function AccountPage() {
   )
 
   function clearFeedback(field?: AccountField) {
-    setSuccessMessage('')
-    setErrorMessage('')
     if (field) {
       setFieldErrors((previous) => ({ ...previous, [field]: undefined }))
     }
@@ -81,7 +78,7 @@ function AccountPage() {
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
-      setErrorMessage('Please review the highlighted fields.')
+      toast.error('Please review the highlighted fields.')
       return
     }
 
@@ -111,9 +108,9 @@ function AccountPage() {
         state: updatedProfile.state,
         country: updatedProfile.country,
       })
-      setSuccessMessage('Your account details have been saved.')
+      toast.success('Your account details have been saved.')
     } catch (error) {
-      setErrorMessage(
+      toast.error(
         getApiErrorMessage(
           error,
           'Your account details could not be saved. Please try again.',
@@ -134,8 +131,6 @@ function AccountPage() {
     setState(user.state ?? '')
     setCountry(user.country ?? '')
     setFieldErrors({})
-    setErrorMessage('')
-    setSuccessMessage('')
   }
 
   if (!user) {
@@ -186,17 +181,6 @@ function AccountPage() {
           <div className="account-form__heading">
             <h2 className="section-heading">Personal information</h2>
           </div>
-
-          {successMessage && (
-            <p className="form-success" role="status">
-              {successMessage}
-            </p>
-          )}
-          {errorMessage && (
-            <p className="field-message field-message--error" role="alert">
-              {errorMessage}
-            </p>
-          )}
 
           <div className="account-form__fields account-form__fields--personal">
             <TextInput

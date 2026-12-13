@@ -1,8 +1,10 @@
 
 import { Suspense } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './auth/AuthContext'
 import { BookmarkProvider } from './bookmarks/BookmarkContext'
+import Loader from './components/common/Loader'
 import {
   AdminLayout,
   PublicLayout,
@@ -91,9 +93,13 @@ function App() {
   return (
     <AuthProvider>
       <BookmarkProvider>
-        <Suspense fallback={<RouteLoading />}>
-          <RouterProvider router={router} />
-        </Suspense>
+        <>
+          <Suspense fallback={<RouteLoading />}>
+            <RouterProvider router={router} />
+          </Suspense>
+          <Loader />
+          <Toaster position="top-right" />
+        </>
       </BookmarkProvider>
     </AuthProvider>
   )

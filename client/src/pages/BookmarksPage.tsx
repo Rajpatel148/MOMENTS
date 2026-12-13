@@ -36,9 +36,8 @@ function BookmarksPage() {
       )}
 
       {!loading && error && (
-        <div className="user-status error-state" role="alert">
+        <div className="user-status error-state">
           <h2 className="card-heading">Bookmarks unavailable</h2>
-          <p className="body-small mt-sm">{error}</p>
           <button
             className="secondary-button mt-base"
             onClick={() => void refresh()}

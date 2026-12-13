@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import toast from 'react-hot-toast'
 import { Link, useLocation } from 'react-router-dom'
 import AppLoader from '../../components/common/AppLoader'
 import Button from '../../components/ui/Button'
@@ -28,7 +29,6 @@ const MAX_EVENT_SEATS = 2_147_483_647
 
 type EventStatus = 'Past' | 'Sold out' | 'Upcoming'
 type DialogType = 'delete' | 'seats'
-type Feedback = { type: 'success' | 'error'; message: string }
 
 function getEventStatus(event: EventRecord, now = Date.now()): EventStatus {
   if (new Date(event.dateTime).getTime() <= now) {
@@ -142,6 +142,7 @@ function AdminDialog({
 
 function AdminDashboardPage() {
   const location = useLocation()
+  const notice = readNotice(location.state)
   const handleAdminApiError = useAdminApiError()
   const [eventPage, setEventPage] = useState<EventPage | null>(null)
   const [page, setPage] = useState(1)
@@ -153,16 +154,18 @@ function AdminDashboardPage() {
   )
   const [upcomingEventsLoading, setUpcomingEventsLoading] = useState(true)
   const [upcomingEventsError, setUpcomingEventsError] = useState('')
-  const [feedback, setFeedback] = useState<Feedback | null>(() => {
-    const notice = readNotice(location.state)
-    return notice ? { type: 'success', message: notice } : null
-  })
   const [dialogType, setDialogType] = useState<DialogType | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<EventRecord | null>(null)
   const [seatCount, setSeatCount] = useState('')
   const [actionError, setActionError] = useState('')
   const [pendingAction, setPendingAction] = useState<DialogType | null>(null)
   const mutationInProgress = useRef(false)
+
+  useEffect(() => {
+    if (notice) {
+      toast.success(notice, { id: `admin-notice-${location.key}` })
+    }
+  }, [location.key, notice])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -182,12 +185,12 @@ function AdminDashboardPage() {
         if (!controller.signal.aborted) {
           setEventPage(null)
           if (!handleAdminApiError(error)) {
-            setLoadError(
-              getApiErrorMessage(
-                error,
-                'Events could not be loaded. Please try again.',
-              ),
+            const message = getApiErrorMessage(
+              error,
+              'Events could not be loaded. Please try again.',
             )
+            setLoadError(message)
+            toast.error(message)
           }
         }
       } finally {
@@ -223,12 +226,12 @@ function AdminDashboardPage() {
         if (!controller.signal.aborted) {
           setUpcomingEventsCount(null)
           if (!handleAdminApiError(error)) {
-            setUpcomingEventsError(
-              getApiErrorMessage(
-                error,
-                'Upcoming events could not be counted. Please try again.',
-              ),
+            const message = getApiErrorMessage(
+              error,
+              'Upcoming events could not be counted. Please try again.',
             )
+            setUpcomingEventsError(message)
+            toast.error(message)
           }
         }
       } finally {
@@ -271,10 +274,7 @@ function AdminDashboardPage() {
 
     try {
       await deleteAdminEvent(selectedEvent.id)
-      setFeedback({
-        type: 'success',
-        message: `${selectedEvent.name} was deleted.`,
-      })
+      toast.success(`${selectedEvent.name} was deleted.`)
       setDialogType(null)
       setSelectedEvent(null)
       if (page > 1 && (eventPage?.events.length ?? 0) === 1) {
@@ -284,7 +284,7 @@ function AdminDashboardPage() {
       }
     } catch (error) {
       if (!handleAdminApiError(error)) {
-        setActionError(
+        toast.error(
           getApiErrorMessage(
             error,
             'The event could not be deleted. Existing bookings may prevent deletion.',
@@ -326,17 +326,14 @@ function AdminDashboardPage() {
 
     try {
       await addEventSeats(selectedEvent.id, seats)
-      setFeedback({
-        type: 'success',
-        message: `${seats} seats were added to ${selectedEvent.name}.`,
-      })
+      toast.success(`${seats} seats were added to ${selectedEvent.name}.`)
       setDialogType(null)
       setSelectedEvent(null)
       setSeatCount('')
       setRetryCount((count) => count + 1)
     } catch (error) {
       if (!handleAdminApiError(error)) {
-        setActionError(
+        toast.error(
           getApiErrorMessage(error, 'Seats could not be added. Please try again.'),
         )
       }
@@ -408,8 +405,7 @@ function AdminDashboardPage() {
       </div>
 
       {upcomingEventsError && (
-        <div className="admin-feedback admin-feedback--error" role="alert">
-          <p>{upcomingEventsError}</p>
+        <div className="admin-feedback admin-feedback--error">
           <Button
             onClick={() => setRetryCount((count) => count + 1)}
             variant="secondary"
@@ -417,15 +413,6 @@ function AdminDashboardPage() {
             Retry metrics
           </Button>
         </div>
-      )}
-
-      {feedback && (
-        <p
-          className={`admin-feedback admin-feedback--${feedback.type}`}
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-        >
-          {feedback.message}
-        </p>
       )}
 
       {loading && (
@@ -447,8 +434,7 @@ function AdminDashboardPage() {
       )}
 
       {!loading && loadError && (
-        <div className="admin-feedback admin-feedback--error" role="alert">
-          <p>{loadError}</p>
+        <div className="admin-feedback admin-feedback--error">
           <Button
             onClick={() => setRetryCount((count) => count + 1)}
             variant="secondary"

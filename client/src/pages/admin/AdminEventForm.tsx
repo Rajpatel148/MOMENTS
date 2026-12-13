@@ -10,7 +10,6 @@ interface AdminEventFormProps {
   event?: EventRecord
   submitLabel: string
   submitting: boolean
-  errorMessage: string
   onSubmit: (input: AdminEventInput) => Promise<void>
 }
 
@@ -32,7 +31,6 @@ function AdminEventForm({
   event,
   submitLabel,
   submitting,
-  errorMessage,
   onSubmit,
 }: AdminEventFormProps) {
   const [validationMessage, setValidationMessage] = useState('')
@@ -187,9 +185,9 @@ function AdminEventForm({
         />
       </fieldset>
 
-      {(validationMessage || errorMessage) && (
+      {validationMessage && (
         <p className="field-message field-message--error" role="alert">
-          {validationMessage || errorMessage}
+          {validationMessage}
         </p>
       )}
 

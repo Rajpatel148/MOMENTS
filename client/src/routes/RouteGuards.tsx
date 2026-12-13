@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import toast from 'react-hot-toast'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import type { UserRole } from '../auth/authTypes'
@@ -44,6 +45,12 @@ export function ProtectedRoute({
   const { status, user, initializationError } = useAuth()
   const location = useLocation()
 
+  useEffect(() => {
+    if (status === 'error' && initializationError) {
+      toast.error(initializationError, { id: 'auth-initialization-error' })
+    }
+  }, [initializationError, status])
+
   if (status === 'loading') {
     return <RouteLoading />
   }
@@ -52,9 +59,6 @@ export function ProtectedRoute({
     return (
       <main className="page-container section-spacing">
         <h1 className="page-heading">Session unavailable</h1>
-        <p className="body-small" role="alert">
-          {initializationError}
-        </p>
         <Link className="nav-link" to="/login">
           Continue to login
         </Link>

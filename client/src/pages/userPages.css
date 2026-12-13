@@ -899,10 +899,6 @@
   gap: var(--spacing-sm);
 }
 
-.my-tickets-feedback {
-  margin-bottom: var(--spacing-base);
-}
-
 .tickets-empty {
   display: grid;
   align-items: center;
@@ -1230,7 +1226,6 @@
   header,
   .public-footer,
   .my-tickets-page > .user-section-heading,
-  .my-tickets-feedback,
   .ticket-pagination,
   .my-tickets-print,
   .event-ticket-card__copy,
