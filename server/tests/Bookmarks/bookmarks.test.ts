@@ -67,6 +67,14 @@ describe("Event bookmarks API", () => {
   });
 
   describe("POST /api/bookmarks/:eventId", () => {
+    it("rejects an invalid event ID", async () => {
+      const response = await request(app)
+        .post("/api/bookmarks/not-a-uuid")
+        .set(withToken(userToken));
+
+      expect(response.status).toBe(400);
+    });
+
     it("creates a bookmark for the authenticated user", async () => {
       const event = await createEvent();
 
@@ -103,6 +111,24 @@ describe("Event bookmarks API", () => {
   });
 
   describe("DELETE /api/bookmarks/:eventId", () => {
+    it("rejects an invalid event ID", async () => {
+      const response = await request(app)
+        .delete("/api/bookmarks/not-a-uuid")
+        .set(withToken(userToken));
+
+      expect(response.status).toBe(400);
+    });
+
+    it("returns not found when the user has not bookmarked the event", async () => {
+      const event = await createEvent();
+
+      const response = await request(app)
+        .delete(`/api/bookmarks/${event.id}`)
+        .set(withToken(userToken));
+
+      expect(response.status).toBe(404);
+    });
+
     it("removes the current user's bookmark", async () => {
       const event = await createEvent();
       await prisma.eventBookmark.create({
@@ -167,9 +193,98 @@ describe("Event bookmarks API", () => {
       expect(response.status).toBe(200);
       expect(response.body.data.bookmarks).toEqual([]);
     });
+
+    it("paginates bookmarks using the existing page and limit convention", async () => {
+      const events = await Promise.all(
+        Array.from({ length: 12 }, () => createEvent()),
+      );
+      await prisma.eventBookmark.createMany({
+        data: events.map((event) => ({ userId, eventId: event.id })),
+      });
+
+      const response = await request(app)
+        .get("/api/bookmarks/me?page=2&limit=5")
+        .set(withToken(userToken));
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.bookmarks).toHaveLength(5);
+      expect(response.body.data.pagination).toEqual({
+        page: 2,
+        limit: 5,
+        total: 12,
+        totalPages: 3,
+      });
+    });
+
+    it("returns the event fields used by event cards", async () => {
+      const event = await createEvent();
+      await prisma.eventBookmark.create({
+        data: { userId, eventId: event.id },
+      });
+
+      const response = await request(app)
+        .get("/api/bookmarks/me")
+        .set(withToken(userToken));
+      const returnedEvent = response.body.data.bookmarks[0].event;
+
+      expect(returnedEvent).toEqual(
+        expect.objectContaining({
+          id: event.id,
+          eventCode: event.eventCode,
+          name: event.name,
+          category: event.category,
+          venue: event.venue,
+          city: event.city,
+          state: event.state,
+          country: event.country,
+          dateTime: event.dateTime.toISOString(),
+          availableSeats: event.availableSeats,
+        }),
+      );
+      expect(Number(returnedEvent.ticketPrice)).toBe(500);
+    });
+
+    it("removes bookmarks when their event is deleted", async () => {
+      const event = await createEvent();
+      await prisma.eventBookmark.create({
+        data: { userId, eventId: event.id },
+      });
+
+      await prisma.event.delete({ where: { id: event.id } });
+
+      expect(
+        await prisma.eventBookmark.count({
+          where: { userId, eventId: event.id },
+        }),
+      ).toBe(0);
+    });
+
+    it("removes bookmarks when their user is deleted", async () => {
+      const temporaryUser = await createTestUser();
+      const event = await createEvent();
+      await prisma.eventBookmark.create({
+        data: { userId: temporaryUser.user.id, eventId: event.id },
+      });
+
+      await prisma.user.delete({ where: { id: temporaryUser.user.id } });
+
+      expect(
+        await prisma.eventBookmark.count({
+          where: { userId: temporaryUser.user.id, eventId: event.id },
+        }),
+      ).toBe(0);
+    });
   });
 
   describe("GET /api/bookmarks/:eventId/status", () => {
+    it("rejects an invalid event ID", async () => {
+      const response = await request(app)
+        .get("/api/bookmarks/not-a-uuid/status")
+        .set(withToken(userToken));
+
+      expect(response.status).toBe(400);
+    });
+
     it("reports whether the current user bookmarked the event", async () => {
       const event = await createEvent();
       await prisma.eventBookmark.create({
