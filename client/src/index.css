@@ -417,8 +417,7 @@ h4 {
 
 .nav-link:hover,
 .nav-link[aria-current="page"] {
-  color: var(--color-primary);
-  text-decoration: underline;
+  color: var(--color-primary);  
 }
 
 .app-layout-header--user {
@@ -446,7 +445,6 @@ h4 {
 .app-navigation__link:hover,
 .app-navigation__link--active {
   color: var(--color-primary);
-  background: var(--color-surface);
   text-decoration: none;
 }
 

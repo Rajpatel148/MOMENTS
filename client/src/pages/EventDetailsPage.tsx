@@ -10,8 +10,10 @@ import {
   Tag,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
+import { useBookmarks } from '../bookmarks/BookmarkContext'
 import AppLoader from '../components/common/AppLoader'
 import EventArtwork from '../components/events/EventArtwork'
+import BookmarkButton from '../components/events/BookmarkButton'
 import Button from '../components/ui/Button'
 import { getApiErrorMessage } from '../services/apiClient'
 import { createBooking } from '../services/bookingService'
@@ -22,6 +24,10 @@ import './userPages.css'
 function EventDetailsPage() {
   const { id } = useParams()
   const { user } = useAuth()
+  const {
+    checkBookmarkStatus,
+    loading: bookmarksLoading,
+  } = useBookmarks()
   const navigate = useNavigate()
   const [event, setEvent] = useState<EventRecord | null>(null)
   const [loading, setLoading] = useState(true)
@@ -30,6 +36,20 @@ function EventDetailsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
   const submittingRef = useRef(false)
+  const statusCheckedEventId = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (
+      !event ||
+      bookmarksLoading ||
+      statusCheckedEventId.current === event.id
+    ) {
+      return
+    }
+
+    statusCheckedEventId.current = event.id
+    void checkBookmarkStatus(event)
+  }, [bookmarksLoading, checkBookmarkStatus, event])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -218,6 +238,11 @@ function EventDetailsPage() {
                 imageOnly
                 name={event.name}
                 tone="dark"
+              />
+              <BookmarkButton
+                className="event-details-bookmark"
+                event={event}
+                variant="icon"
               />
             </div>
 

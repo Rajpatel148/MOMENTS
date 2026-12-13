@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   CircleUserRound,
+  Bookmark,
   Ticket,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const navigation: Record<LayoutType, NavigationItem[]> = {
   ],
   user: [
     { label: "Browse events", to: "/dashboard", icon: CalendarDays },
+    { label: "Bookmarks", to: "/bookmarks", icon: Bookmark },
     { label: "My tickets", to: "/my-tickets", icon: Ticket },
     { label: "Account", to: "/account", icon: CircleUserRound },
   ],
@@ -61,6 +63,7 @@ function AppFooter({ type }: { type: "public" | "user" }) {
     : { label: "Events", to: "/#events" };
   const accountLinks = isAuthenticated
     ? [
+        { label: "Bookmarks", to: "/bookmarks" },
         { label: "My tickets", to: "/my-tickets" },
         { label: "Account", to: "/account" },
       ]

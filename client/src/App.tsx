@@ -2,6 +2,7 @@
 import { Suspense } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
+import { BookmarkProvider } from './bookmarks/BookmarkContext'
 import {
   AdminLayout,
   PublicLayout,
@@ -20,6 +21,7 @@ import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import MyTicketsPage from './pages/MyTicketsPage'
 import BookingSuccessPage from './pages/BookingSuccessPage'
+import BookmarksPage from './pages/BookmarksPage'
 import SignupPage from './pages/SignupPage'
 import {
   AdminRoute,
@@ -62,6 +64,7 @@ const router = createBrowserRouter([
           { path: 'events/:id', element: <EventDetailsPage /> },
           { path: 'booking/success', element: <BookingSuccessPage /> },
           { path: 'my-tickets', element: <MyTicketsPage /> },
+          { path: 'bookmarks', element: <BookmarksPage /> },
           { path: 'account', element: <AccountPage /> },
         ],
       },
@@ -87,9 +90,11 @@ const router = createBrowserRouter([
 function App() {
   return (
     <AuthProvider>
-      <Suspense fallback={<RouteLoading />}>
-        <RouterProvider router={router} />
-      </Suspense>
+      <BookmarkProvider>
+        <Suspense fallback={<RouteLoading />}>
+          <RouterProvider router={router} />
+        </Suspense>
+      </BookmarkProvider>
     </AuthProvider>
   )
 }

@@ -6,6 +6,9 @@ import {
   Search,
   Tag,
 } from "lucide-react";
+import {  useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { useBookmarks } from "../bookmarks/BookmarkContext";
 import AppLoader from "../components/common/AppLoader";
 import EventCard from "../components/events/EventCard";
 import { RangeSlider } from "../components/base/slider/slider";
@@ -26,7 +29,7 @@ interface DashboardFilters {
 
 type PriceRange = [number, number];
 type OpenFilter = "location" | "date" | "price" | "category" | null;
-
+type EventScope = "all" | "bookmarked";
 
 const initialFilters: DashboardFilters = {
   search: "",
@@ -35,7 +38,6 @@ const initialFilters: DashboardFilters = {
   dateFrom: "",
   dateTo: "",
 };
-
 
 function getLocalDateInputValue(date: Date) {
   const year = date.getFullYear();
@@ -65,6 +67,16 @@ function getDateFilterLabel(dateFrom: string, dateTo: string) {
 }
 
 function DashboardPage() {
+  const { user } = useAuth();
+  const {
+    bookmarks,
+    bookmarkIds,
+    loading: bookmarksLoading,
+    error: bookmarksError,
+    refresh: refreshBookmarks,
+  } = useBookmarks();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -73,6 +85,7 @@ function DashboardPage() {
   const [priceRange, setPriceRange] = useState<PriceRange | null>(null);
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [eventScope, setEventScope] = useState<EventScope>("all");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,6 +162,7 @@ function DashboardPage() {
       return (
         searchMatches &&
         locationMatches &&
+        (eventScope === "all" || bookmarkIds.has(event.id)) &&
         (!filters.category || event.category === filters.category) &&
         (!from || eventDate >= from) &&
         (!to || eventDate <= to) &&
@@ -156,7 +170,7 @@ function DashboardPage() {
         (!priceRange || eventPrice <= priceRange[1])
       );
     });
-  }, [events, filters, priceRange]);
+  }, [bookmarkIds, eventScope, events, filters, priceRange]);
 
   const pageCount = Math.max(
     1,
@@ -198,8 +212,23 @@ function DashboardPage() {
     setOpenFilter((current) => (current === filter ? null : filter));
   }
 
+  function chooseEventScope(scope: EventScope) {
+    if (scope === "bookmarked" && !user) {
+      navigate("/login", { state: { from: location } });
+      return;
+    }
+
+    setEventScope(scope);
+    setCurrentPage(1);
+  }
+
+  const waitingForBookmarks = eventScope === "bookmarked" && bookmarksLoading;
+  const bookmarkFilterError = eventScope === "bookmarked" ? bookmarksError : "";
+
   const hasActiveFilters =
-    Object.values(filters).some((value) => value !== "") || priceRange !== null;
+    Object.values(filters).some((value) => value !== "") ||
+    priceRange !== null ||
+    eventScope !== "all";
   const locationLabel = filters.city.trim() || "LOCATION";
   const dateLabel = getDateFilterLabel(filters.dateFrom, filters.dateTo);
   const categoryLabel = filters.category || "CATEGORY";
@@ -232,12 +261,35 @@ function DashboardPage() {
           <div>
             <h2 className="section-heading">Browse events</h2>
           </div>
-          {!loading && !errorMessage && (
+          {!loading && !errorMessage && !waitingForBookmarks && (
             <p className="body-small" aria-live="polite">
               {visibleEvents.length}{" "}
               {visibleEvents.length === 1 ? "event" : "events"}
             </p>
           )}
+        </div>
+
+        <div
+          aria-label="Event listing filter"
+          className="dashboard-event-scope mb-base"
+          role="group"
+        >
+          <button
+            aria-pressed={eventScope === "all"}
+            className="dashboard-event-scope__button"
+            onClick={() => chooseEventScope("all")}
+            type="button"
+          >
+            All Events
+          </button>
+          <button
+            aria-pressed={eventScope === "bookmarked"}
+            className="dashboard-event-scope__button"
+            onClick={() => chooseEventScope("bookmarked")}
+            type="button"
+          >
+            Bookmarked
+          </button>
         </div>
 
         <form
@@ -450,6 +502,7 @@ function DashboardPage() {
                   setFilters(initialFilters);
                   setPriceRange(null);
                   setOpenFilter(null);
+                  setEventScope("all");
                   setCurrentPage(1);
                 }}
                 type="button"
@@ -474,6 +527,11 @@ function DashboardPage() {
             </div>
           </div>
         )}
+        {!loading && waitingForBookmarks && (
+          <p className="body-small" role="status">
+            Loading bookmarked events…
+          </p>
+        )}
 
         {!loading && errorMessage && (
           <div className="user-status error-state" role="alert">
@@ -488,127 +546,174 @@ function DashboardPage() {
           </div>
         )}
 
-        {!loading && !errorMessage && visibleEvents.length === 0 && (
-          <div className="user-status empty-state">
-            <h2 className="card-heading">
-              {events.length
-                ? "No events match those filters"
-                : "No events on the calendar yet"}
-            </h2>
-            <p className="body-small mt-sm">
-              {events.length
-                ? "Try another search or clear your filters."
-                : "Check back soon to find your next night out."}
-            </p>
-            {events.length > 0 && (
-              <button
-                className="secondary-button mt-base"
-                onClick={() => {
-                  setFilters(initialFilters);
-                  setPriceRange(null);
-                  setCurrentPage(1);
-                }}
-                type="button"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        )}
-        {!loading && !errorMessage && visibleEvents.length > 0 && (
-          <div className="dashboard-event-grid">
-            {pageEvents.map((event, index) => (
-              <EventCard
-                event={event}
-                index={pageStartIndex + index}
-                key={event.id}
-                variant="dashboard"
-              />
-            ))}
-          </div>
-        )}
-        {!loading && !errorMessage && pageCount > 1 && (
-          <nav
-            aria-label="Event results pages"
-            className="dashboard-pagination"
-          >
-            <button
-              aria-label="Previous page"
-              className="dashboard-pagination__button"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-              type="button"
-            >
-              Previous
-            </button>
-            {pageNumberStart > 1 && (
-              <>
+        {!loading &&
+          !errorMessage &&
+          !waitingForBookmarks &&
+          !bookmarkFilterError &&
+          visibleEvents.length === 0 && (
+            <div className="user-status empty-state">
+              <h2 className="card-heading">
+                {eventScope === "bookmarked"
+                  ? bookmarks.length
+                    ? "No saved events match those filters"
+                    : "No saved events yet"
+                  : events.length
+                    ? "No events match those filters"
+                    : "No events on the calendar yet"}
+              </h2>
+              <p className="body-small mt-sm">
+                {eventScope === "bookmarked"
+                  ? bookmarks.length
+                    ? "Try a different search or clear your filters."
+                    : "Save events from the event cards to build your list."
+                  : events.length
+                    ? "Try another search or clear your filters."
+                    : "Check back soon to find your next night out."}
+              </p>
+              {eventScope === "bookmarked" && bookmarks.length === 0 ? (
                 <button
-                  aria-label="Page 1"
-                  className="dashboard-pagination__button"
-                  onClick={() => setCurrentPage(1)}
+                  className="primary-button mt-base"
+                  onClick={() => chooseEventScope("all")}
                   type="button"
                 >
-                  1
+                  Explore all events
                 </button>
-                {pageNumberStart > 2 && (
-                  <span
-                    aria-hidden="true"
-                    className="dashboard-pagination__ellipsis"
-                  >
-                    …
-                  </span>
-                )}
-              </>
-            )}
-            {pageNumbers.map((page) => (
+              ) : events.length > 0 ? (
+                <button
+                  className="secondary-button mt-base"
+                  onClick={() => {
+                    setFilters(initialFilters);
+                    setPriceRange(null);
+                    setEventScope("all");
+                    setCurrentPage(1);
+                  }}
+                  type="button"
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
+          )}
+        {!loading && !errorMessage && bookmarkFilterError && (
+          <div className="user-status error-state" role="alert">
+            <p>{bookmarkFilterError}</p>
+            <button
+              className="secondary-button mt-base"
+              onClick={() => void refreshBookmarks()}
+              type="button"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading &&
+          !errorMessage &&
+          !waitingForBookmarks &&
+          !bookmarkFilterError &&
+          visibleEvents.length > 0 && (
+            <div
+              className="
+      grid w-full
+      grid-cols-2
+      items-start
+      gap-x-4 gap-y-7
+      md:grid-cols-3
+      lg:grid-cols-4
+    "
+            >
+              {pageEvents.map((event) => (
+                <EventCard event={event} key={event.id} />
+              ))}
+            </div>
+          )}
+
+        {!loading &&
+          !errorMessage &&
+          !waitingForBookmarks &&
+          !bookmarkFilterError &&
+          pageCount > 1 && (
+            <nav
+              aria-label="Event results pages"
+              className="dashboard-pagination"
+            >
               <button
-                aria-current={page === currentPage ? "page" : undefined}
-                aria-label={`Page ${page}`}
+                aria-label="Previous page"
                 className="dashboard-pagination__button"
-                key={page}
-                onClick={() => setCurrentPage(page)}
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                 type="button"
               >
-                {page}
+                Previous
               </button>
-            ))}
-            {pageNumbers[pageNumbers.length - 1] < pageCount && (
-              <>
-                {pageNumbers[pageNumbers.length - 1] < pageCount - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className="dashboard-pagination__ellipsis"
+              {pageNumberStart > 1 && (
+                <>
+                  <button
+                    aria-label="Page 1"
+                    className="dashboard-pagination__button"
+                    onClick={() => setCurrentPage(1)}
+                    type="button"
                   >
-                    …
-                  </span>
-                )}
+                    1
+                  </button>
+                  {pageNumberStart > 2 && (
+                    <span
+                      aria-hidden="true"
+                      className="dashboard-pagination__ellipsis"
+                    >
+                      …
+                    </span>
+                  )}
+                </>
+              )}
+              {pageNumbers.map((page) => (
                 <button
-                  aria-label={`Page ${pageCount}`}
+                  aria-current={page === currentPage ? "page" : undefined}
+                  aria-label={`Page ${page}`}
                   className="dashboard-pagination__button"
-                  onClick={() => setCurrentPage(pageCount)}
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
                   type="button"
                 >
-                  {pageCount}
+                  {page}
                 </button>
-              </>
-            )}
-            <button
-              aria-label="Next page"
-              className="dashboard-pagination__button"
-              disabled={currentPage === pageCount}
-              onClick={() =>
-                setCurrentPage((page) => Math.min(pageCount, page + 1))
-              }
-              type="button"
-            >
-              Next
-            </button>
-            <span aria-live="polite" className="dashboard-pagination__status">
-              Page {currentPage} of {pageCount}
-            </span>
-          </nav>
-        )}
+              ))}
+              {pageNumbers[pageNumbers.length - 1] < pageCount && (
+                <>
+                  {pageNumbers[pageNumbers.length - 1] < pageCount - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="dashboard-pagination__ellipsis"
+                    >
+                      …
+                    </span>
+                  )}
+                  <button
+                    aria-label={`Page ${pageCount}`}
+                    className="dashboard-pagination__button"
+                    onClick={() => setCurrentPage(pageCount)}
+                    type="button"
+                  >
+                    {pageCount}
+                  </button>
+                </>
+              )}
+              <button
+                aria-label="Next page"
+                className="dashboard-pagination__button"
+                disabled={currentPage === pageCount}
+                onClick={() =>
+                  setCurrentPage((page) => Math.min(pageCount, page + 1))
+                }
+                type="button"
+              >
+                Next
+              </button>
+              <span aria-live="polite" className="dashboard-pagination__status">
+                Page {currentPage} of {pageCount}
+              </span>
+            </nav>
+          )}
       </section>
     </div>
   );

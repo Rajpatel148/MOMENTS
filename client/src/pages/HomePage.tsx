@@ -83,10 +83,9 @@ function HomePage() {
 
           <InfiniteMovingCards
             items={demoEvents}
-            renderItem={(event, index, isDuplicate) => (
+            renderItem={(event, _index, isDuplicate) => (
               <EventCard
                 event={event}
-                index={index}
                 showBookAction
                 tabIndex={isDuplicate ? -1 : undefined}
               />
