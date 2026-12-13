@@ -8,15 +8,10 @@ import {
 } from "lucide-react";
 import AppLoader from "../components/common/AppLoader";
 import EventCard from "../components/events/EventCard";
-import { MetricCard } from "../components/ui/metric-card";
 import { RangeSlider } from "../components/base/slider/slider";
 import { getApiErrorMessage } from "../services/apiClient";
-import {
-  getAllMyBookings,
-  type BookingRecord,
-} from "../services/bookingService";
 import { listAllEvents, type EventRecord } from "../services/eventService";
-import { formatAmount, formatCount } from "../utils/formatters";
+import { formatAmount } from "../utils/formatters";
 import "./userPages.css";
 
 const EVENTS_PER_PAGE = 12;
@@ -32,12 +27,6 @@ interface DashboardFilters {
 type PriceRange = [number, number];
 type OpenFilter = "location" | "date" | "price" | "category" | null;
 
-interface BookingMetrics {
-  ticketsBooked: number;
-  upcomingBookings: number;
-  pastBookings: number;
-  cancelledBookings: number;
-}
 
 const initialFilters: DashboardFilters = {
   search: "",
@@ -47,36 +36,6 @@ const initialFilters: DashboardFilters = {
   dateTo: "",
 };
 
-function summarizeBookings(
-  bookings: BookingRecord[],
-  now = Date.now(),
-): BookingMetrics {
-  return bookings.reduce<BookingMetrics>(
-    (metrics, booking) => {
-      if (booking.status === "CANCELLED") {
-        metrics.cancelledBookings += 1;
-      } else {
-        metrics.ticketsBooked += booking.tickets;
-        const eventTime = Date.parse(booking.event?.dateTime ?? "");
-        if (Number.isFinite(eventTime)) {
-          if (eventTime > now) {
-            metrics.upcomingBookings += 1;
-          } else {
-            metrics.pastBookings += 1;
-          }
-        }
-      }
-
-      return metrics;
-    },
-    {
-      ticketsBooked: 0,
-      upcomingBookings: 0,
-      pastBookings: 0,
-      cancelledBookings: 0,
-    },
-  );
-}
 
 function getLocalDateInputValue(date: Date) {
   const year = date.getFullYear();
@@ -114,12 +73,6 @@ function DashboardPage() {
   const [priceRange, setPriceRange] = useState<PriceRange | null>(null);
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [bookingMetrics, setBookingMetrics] = useState<BookingMetrics | null>(
-    null,
-  );
-  const [metricsLoading, setMetricsLoading] = useState(true);
-  const [metricsError, setMetricsError] = useState("");
-  const [metricsRetryCount, setMetricsRetryCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,38 +103,6 @@ function DashboardPage() {
     void loadEvents();
     return () => controller.abort();
   }, [retryCount]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setMetricsLoading(true);
-    setMetricsError("");
-
-    async function loadBookingMetrics() {
-      try {
-        const bookings = await getAllMyBookings(controller.signal);
-        if (!controller.signal.aborted) {
-          setBookingMetrics(summarizeBookings(bookings));
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setBookingMetrics(null);
-          setMetricsError(
-            getApiErrorMessage(
-              error,
-              "Your booking activity could not be loaded. Please try again.",
-            ),
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setMetricsLoading(false);
-        }
-      }
-    }
-
-    void loadBookingMetrics();
-    return () => controller.abort();
-  }, [metricsRetryCount]);
 
   const categories = useMemo(
     () => [...new Set(events.map((event) => event.category))].sort(),
@@ -304,96 +225,6 @@ function DashboardPage() {
             <img src="/images/benefits/dj.png" alt="DJ mixing music" />
           </div>
         </div>
-      </section>
-
-      <section
-        aria-busy={metricsLoading}
-        aria-labelledby="dashboard-metrics-heading"
-        className="page-container dashboard-metrics"
-      >
-        <div className="user-section-heading">
-          <div>
-            <h2 className="section-heading" id="dashboard-metrics-heading">
-              Your activity
-            </h2>
-            <p className="body-small">
-              A summary of your confirmed and cancelled bookings.
-            </p>
-          </div>
-        </div>
-
-        {metricsLoading ? (
-          <div className="dashboard-metric-grid" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, index) => (
-              <div className="dashboard-metric-skeleton surface-card" key={index}>
-                <div className="skeleton dashboard-metric-skeleton__label" />
-                <div className="skeleton dashboard-metric-skeleton__value" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="dashboard-metric-grid">
-            <MetricCard
-              className="dashboard-metric-card"
-              sparklineData={[]}
-              stylePreset="minimal"
-              timeframe=""
-              title="Tickets booked"
-              value={
-                bookingMetrics
-                  ? formatCount(bookingMetrics.ticketsBooked)
-                  : "—"
-              }
-            />
-            <MetricCard
-              className="dashboard-metric-card"
-              sparklineData={[]}
-              stylePreset="minimal"
-              timeframe=""
-              title="Upcoming bookings"
-              value={
-                bookingMetrics
-                  ? formatCount(bookingMetrics.upcomingBookings)
-                  : "—"
-              }
-            />
-            <MetricCard
-              className="dashboard-metric-card"
-              sparklineData={[]}
-              stylePreset="minimal"
-              timeframe=""
-              title="Past bookings"
-              value={
-                bookingMetrics ? formatCount(bookingMetrics.pastBookings) : "—"
-              }
-            />
-            <MetricCard
-              className="dashboard-metric-card"
-              sparklineData={[]}
-              stylePreset="minimal"
-              timeframe=""
-              title="Cancelled bookings"
-              value={
-                bookingMetrics
-                  ? formatCount(bookingMetrics.cancelledBookings)
-                  : "—"
-              }
-            />
-          </div>
-        )}
-
-        {metricsError && (
-          <div className="dashboard-metrics-error" role="alert">
-            <p>{metricsError}</p>
-            <button
-              className="secondary-button"
-              onClick={() => setMetricsRetryCount((count) => count + 1)}
-              type="button"
-            >
-              Retry activity
-            </button>
-          </div>
-        )}
       </section>
 
       <section className="page-container dashboard-discovery">
