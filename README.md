@@ -378,7 +378,8 @@ The repository includes the `AfterHours Design.excalidraw` UI source of truth bu
 
 ## AI Usage
 
-AI assistance was used during project planning, implementation support, code review, debugging, and test guidance. The project records this workflow in [`prompts.md`](prompts.md). AI-generated suggestions were incorporated through review and adaptation in the development process.
+I used Claude to understand the requirements and codebase, think through design choices, and plan features. I used ChatGPT and Gemini to help implement features, debug issues, and review code. I reviewed and adapted their suggestions as I worked.
+AI helped me explore ideas and move through implementation more efficiently. I still needed to understand how each change fit the project, check the results, and make adjustments. The prompts and development history are in [`prompts.md`](prompts.md).
 
 ## Author
 

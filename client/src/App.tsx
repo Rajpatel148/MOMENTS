@@ -5,6 +5,7 @@ import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './auth/AuthContext'
 import { BookmarkProvider } from './bookmarks/BookmarkContext'
 import Loader from './components/common/Loader'
+import ScrollToTop from './components/common/ScrollToTop'
 import {
   AdminLayout,
   PublicLayout,
@@ -34,59 +35,64 @@ import {
 
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <PublicLayout />,
-    children: [
-      { index: true, element: <HomePage /> },
-      {
-        path: 'login',
-        element: (
-          <PublicRoute>
-            <LoginPage />
-          </PublicRoute>
-        ),
-      },
-      {
-        path: 'signup',
-        element: (
-          <PublicRoute>
-            <SignupPage />
-          </PublicRoute>
-        ),
-      },
-    ],
-  },
-  {
-    element: <ProtectedRoute requiredRole="USER" />,
+    element: <ScrollToTop />,
     children: [
       {
-        element: <UserLayout />,
+        path: '/',
+        element: <PublicLayout />,
         children: [
-          { path: 'dashboard', element: <DashboardPage /> },
-          { path: 'events/:id', element: <EventDetailsPage /> },
-          { path: 'booking/success', element: <BookingSuccessPage /> },
-          { path: 'my-tickets', element: <MyTicketsPage /> },
-          { path: 'bookmarks', element: <BookmarksPage /> },
-          { path: 'account', element: <AccountPage /> },
+          { index: true, element: <HomePage /> },
+          {
+            path: 'login',
+            element: (
+              <PublicRoute>
+                <LoginPage />
+              </PublicRoute>
+            ),
+          },
+          {
+            path: 'signup',
+            element: (
+              <PublicRoute>
+                <SignupPage />
+              </PublicRoute>
+            ),
+          },
         ],
       },
-    ],
-  },
-  {
-    element: <AdminRoute />,
-    children: [
       {
-        element: <AdminLayout />,
+        element: <ProtectedRoute requiredRole="USER" />,
         children: [
-          { path: 'admin/dashboard', element: <AdminDashboardPage /> },
-          { path: 'admin/events/new', element: <AddEventPage /> },
-          { path: 'admin/events/:id/edit', element: <EditEventPage /> },
+          {
+            element: <UserLayout />,
+            children: [
+              { path: 'dashboard', element: <DashboardPage /> },
+              { path: 'events/:id', element: <EventDetailsPage /> },
+              { path: 'booking/success', element: <BookingSuccessPage /> },
+              { path: 'my-tickets', element: <MyTicketsPage /> },
+              { path: 'bookmarks', element: <BookmarksPage /> },
+              { path: 'account', element: <AccountPage /> },
+            ],
+          },
         ],
       },
+      {
+        element: <AdminRoute />,
+        children: [
+          {
+            element: <AdminLayout />,
+            children: [
+              { path: 'admin/dashboard', element: <AdminDashboardPage /> },
+              { path: 'admin/events/new', element: <AddEventPage /> },
+              { path: 'admin/events/:id/edit', element: <EditEventPage /> },
+            ],
+          },
+        ],
+      },
+      { path: '/unauthorized', element: <UnauthorizedPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
-  { path: '/unauthorized', element: <UnauthorizedPage /> },
-  { path: '*', element: <NotFoundPage /> },
 ])
 
 function App() {

@@ -97,7 +97,7 @@ function EventCard({
               leading-snug tracking-tight
               text-gray-900
               transition-colors duration-200
-              group-hover:text-indigo-600
+             
             "
           >
             {event.name}

@@ -86,7 +86,6 @@ function HomePage() {
             renderItem={(event, _index, isDuplicate) => (
               <EventCard
                 event={event}
-                showBookAction
                 tabIndex={isDuplicate ? -1 : undefined}
               />
             )}

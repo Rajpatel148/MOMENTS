@@ -84,7 +84,7 @@ function BookingSuccessPage() {
   }
 
   return (
-    <section className="page-container section-spacing booking-success">
+    <section className="page-container section-spacing booking-success mt-10 mb-5">
       <div className="booking-success__mark" aria-hidden="true">
         <Check />
       </div>
