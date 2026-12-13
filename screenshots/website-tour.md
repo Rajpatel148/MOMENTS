@@ -25,11 +25,10 @@ Create a user account by entering the requested name, email, password, and locat
 **Who can use it:** Signed-out visitors
 
 Enter an existing account’s email and password to access its member or administrator features. Use the administrator account configured for the demo when capturing admin screens; do not publish credentials in screenshots.
-![alt text](<Screenshot 2026-12-13 133754.png>)
 
 ## 4. Browse and filter events
 
-![alt text](<Screenshot 2026-12-13 130458.png>)
+![alt text](<Screenshot 2026-12-13 130458.png>)![alt text](<Screenshot 2026-12-13 144015.png>)
 **Who can use it:** Signed-in users
 
 The member dashboard lists events and provides controls to narrow results. Search matches event names, venues, and cities. Filters include location, category, date range, and ticket-price range. Switch between **All Events** and **Bookmarked** to see the full listing or only saved events. Results are paginated, and the event cards show event details and bookmark controls.
@@ -77,7 +76,7 @@ Review and update account details such as name, email, and location. Save change
 
 ## 10. Administrator event dashboard
 
-**Screen:** `/admin/dashboard`  
+ ![alt text](<Screenshot 2026-12-13 144157.png>)
 **Who can use it:** Administrators
 
 The dashboard shows catalogue and upcoming-event counts plus the event inventory. From here an administrator can open an event to edit it, add seats, or delete it, and can use **Add event** to create a new listing. The listing supports pagination and can include past events. Deletion is subject to the event’s booking constraints and is confirmed in the interface.
@@ -85,7 +84,10 @@ The dashboard shows catalogue and upcoming-event counts plus the event inventory
 
 ## 11. Create or edit an event
 
-**Screens:** `/admin/events/new`, `/admin/events/:id/edit`  
+![alt text](<Screenshot 2026-12-13 144216.png>)
+![alt text](<Screenshot 2026-12-13 144242.png>)
+![alt text](<Screenshot 2026-12-13 144235.png>)
+
 **Who can use it:** Administrators
 
 Create an event by providing its unique code, name, venue, category, date and time, city, state or province, country, ticket price, and total seats. An optional JPEG, PNG, or WebP event photo can be uploaded, previewed, replaced, or removed (up to 4 MB). Use the edit action on an existing event to update its details. Seat availability is managed separately through bookings and the add-seats action.
