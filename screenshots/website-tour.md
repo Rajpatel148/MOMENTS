@@ -69,7 +69,7 @@ Save an event using the bookmark control on an event card, then find saved event
 
 ## 9. Account details
 
-![alt text](<Screenshot 2026-12-13 132730.png>)
+![alt text](<Screenshot 2026-12-13 135558.png>)
 **Who can use it:** Signed-in users
 
 Review and update account details such as name, email, and location. Save changes using the form action. The member navigation also provides **Log out**, which ends the session and returns to the login screen.

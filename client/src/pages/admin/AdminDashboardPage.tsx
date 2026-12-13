@@ -1,9 +1,22 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import toast from 'react-hot-toast'
+import {
+  ArrowDownWideNarrow,
+  CalendarDays,
+  CircleDollarSign,
+  MapPin,
+  Pencil,
+  Plus,
+  Search,
+  Tag,
+  Trash2,
+} from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import AppLoader from '../../components/common/AppLoader'
+import { RangeSlider } from '../../components/base/slider/slider'
 import Button from '../../components/ui/Button'
 import { MetricCard } from '../../components/ui/metric-card'
+import { Select } from '../../components/ui/Select'
 import TextInput from '../../components/ui/TextInput'
 import {
   addEventSeats,
@@ -11,9 +24,8 @@ import {
 } from '../../services/adminEventService'
 import { getApiErrorMessage } from '../../services/apiClient'
 import {
-  listEvents,
+  listAllEvents,
   searchEvents,
-  type EventPage,
   type EventRecord,
 } from '../../services/eventService'
 import {
@@ -26,9 +38,20 @@ import './adminPages.css'
 
 const EVENTS_PER_PAGE = 20
 const MAX_EVENT_SEATS = 2_147_483_647
+const initialFilters = {
+  search: '',
+  city: '',
+  category: '',
+  dateFrom: '',
+  dateTo: '',
+  status: '',
+}
 
 type EventStatus = 'Past' | 'Sold out' | 'Upcoming'
 type DialogType = 'delete' | 'seats'
+type EventSort = 'newest' | 'soonest' | 'price-low' | 'price-high' | 'name'
+type EventFilters = typeof initialFilters
+type PriceRange = [number, number]
 
 function getEventStatus(event: EventRecord, now = Date.now()): EventStatus {
   if (new Date(event.dateTime).getTime() <= now) {
@@ -72,23 +95,28 @@ function EventActions({
     <div className="admin-event-actions">
       <Link
         aria-label={`View and edit ${event.name}`}
-        className="secondary-button"
+        className="admin-action admin-action--edit"
         to={`/admin/events/${encodeURIComponent(event.id)}/edit`}
       >
-        View / edit
+        <Pencil aria-hidden="true" size={15} />
+        <span>Edit</span>
       </Link>
       <Button
+        className="admin-action admin-action--seats"
         onClick={() => onAddSeats(event)}
         variant="secondary"
       >
-        Add seats
+        <Plus aria-hidden="true" size={16} />
+        <span>Add seats</span>
       </Button>
       <Button
         aria-label={`Delete ${event.name}`}
+        className="admin-action admin-action--delete"
         onClick={() => onDelete(event)}
         variant="danger"
       >
-        Delete
+        <Trash2 aria-hidden="true" size={15} />
+        <span>Delete</span>
       </Button>
     </div>
   )
@@ -144,8 +172,11 @@ function AdminDashboardPage() {
   const location = useLocation()
   const notice = readNotice(location.state)
   const handleAdminApiError = useAdminApiError()
-  const [eventPage, setEventPage] = useState<EventPage | null>(null)
+  const [events, setEvents] = useState<EventRecord[]>([])
   const [page, setPage] = useState(1)
+  const [filters, setFilters] = useState<EventFilters>(initialFilters)
+  const [priceRange, setPriceRange] = useState<PriceRange | null>(null)
+  const [sortBy, setSortBy] = useState<EventSort>('newest')
   const [retryCount, setRetryCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -174,16 +205,13 @@ function AdminDashboardPage() {
 
     async function loadEvents() {
       try {
-        const result = await listEvents(
-          { page, limit: EVENTS_PER_PAGE },
-          controller.signal,
-        )
+        const result = await listAllEvents(controller.signal)
         if (!controller.signal.aborted) {
-          setEventPage(result)
+          setEvents(result)
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setEventPage(null)
+          setEvents([])
           if (!handleAdminApiError(error)) {
             const message = getApiErrorMessage(
               error,
@@ -202,7 +230,7 @@ function AdminDashboardPage() {
 
     void loadEvents()
     return () => controller.abort()
-  }, [handleAdminApiError, page, retryCount])
+  }, [handleAdminApiError, retryCount])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -277,14 +305,10 @@ function AdminDashboardPage() {
       toast.success(`${selectedEvent.name} was deleted.`)
       setDialogType(null)
       setSelectedEvent(null)
-      if (page > 1 && (eventPage?.events.length ?? 0) === 1) {
-        setPage((currentPage) => currentPage - 1)
-      } else {
-        setRetryCount((count) => count + 1)
-      }
+      setRetryCount((count) => count + 1)
     } catch (error) {
       if (!handleAdminApiError(error)) {
-        toast.error(
+        setActionError(
           getApiErrorMessage(
             error,
             'The event could not be deleted. Existing bookings may prevent deletion.',
@@ -343,25 +367,113 @@ function AdminDashboardPage() {
     }
   }
 
-  const events = eventPage?.events ?? []
-  const pagination = eventPage?.pagination
-  const totalPages = pagination?.totalPages ?? 0
+  const cities = useMemo(
+    () => [...new Set(events.map((event) => event.city))].sort(),
+    [events],
+  )
+  const categories = useMemo(
+    () => [...new Set(events.map((event) => event.category))].sort(),
+    [events],
+  )
+  const maximumPrice = useMemo(() => {
+    const highestPrice = events.reduce(
+      (highest, event) => Math.max(highest, Number(event.ticketPrice) || 0),
+      0,
+    )
+    return Math.max(100, Math.ceil(highestPrice / 50) * 50)
+  }, [events])
+  const displayedPriceRange = priceRange ?? [0, maximumPrice]
+  const filteredEvents = useMemo(() => {
+    const search = filters.search.trim().toLocaleLowerCase()
+    const location = filters.city.trim().toLocaleLowerCase()
+    const from = filters.dateFrom
+      ? new Date(`${filters.dateFrom}T00:00:00`).getTime()
+      : undefined
+    const to = filters.dateTo
+      ? new Date(`${filters.dateTo}T23:59:59.999`).getTime()
+      : undefined
+
+    return events.filter((event) => {
+      const eventDate = new Date(event.dateTime).getTime()
+      const eventPrice = Number(event.ticketPrice)
+      const searchMatches =
+        !search ||
+        [
+          event.name,
+          event.eventCode,
+          event.venue,
+          event.city,
+          event.state,
+          event.country,
+          event.category,
+        ].some((value) => value.toLocaleLowerCase().includes(search))
+      const locationMatches =
+        !location ||
+        [event.city, event.venue, event.state, event.country].some((value) =>
+          value.toLocaleLowerCase().includes(location),
+        )
+      const status = getEventStatus(event)
+
+      return (
+        searchMatches &&
+        locationMatches &&
+        (!filters.category || event.category === filters.category) &&
+        (!filters.status || status === filters.status) &&
+        (from === undefined || eventDate >= from) &&
+        (to === undefined || eventDate <= to) &&
+        (!priceRange || eventPrice >= priceRange[0]) &&
+        (!priceRange || eventPrice <= priceRange[1])
+      )
+    })
+  }, [events, filters, priceRange])
+  const sortedEvents = useMemo(() => {
+    const sorted = [...filteredEvents]
+    const collator = new Intl.Collator(undefined, {
+      sensitivity: 'base',
+      numeric: true,
+    })
+
+    sorted.sort((left, right) => {
+      switch (sortBy) {
+        case 'soonest':
+          return new Date(left.dateTime).getTime() - new Date(right.dateTime).getTime()
+        case 'price-low':
+          return Number(left.ticketPrice) - Number(right.ticketPrice)
+        case 'price-high':
+          return Number(right.ticketPrice) - Number(left.ticketPrice)
+        case 'name':
+          return collator.compare(left.name, right.name)
+        case 'newest':
+        default:
+          return new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()
+      }
+    })
+    return sorted
+  }, [filteredEvents, sortBy])
+  const totalPages = Math.max(1, Math.ceil(sortedEvents.length / EVENTS_PER_PAGE))
+  const pageEvents = sortedEvents.slice((page - 1) * EVENTS_PER_PAGE, page * EVENTS_PER_PAGE)
+  const hasActiveFilters =
+    Object.values(filters).some(Boolean) || priceRange !== null || sortBy !== 'newest'
+
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, totalPages))
+  }, [totalPages])
+
+  function updateFilter<Key extends keyof EventFilters>(key: Key, value: EventFilters[Key]) {
+    setFilters((current) => ({ ...current, [key]: value }))
+    setPage(1)
+  }
+
+  function updatePriceRange(range: number[]) {
+    const minimum = range[0] ?? 0
+    const maximum = range[1] ?? maximumPrice
+    setPriceRange(minimum === 0 && maximum >= maximumPrice ? null : [minimum, maximum])
+    setPage(1)
+  }
 
   return (
     <section className="page-container section-spacing admin-page">
-      <header className="admin-page__top">
-        <div className="admin-page__heading">
-          <h1 className="page-heading">Admin dashboard</h1>
-          <p className="body-small">
-            Manage the event catalogue, seating, and event details.
-          </p>
-        </div>
-        <Link className="primary-button" to="/admin/events/new">
-          Add event
-        </Link>
-      </header>
-
-      <div
+            <div
         aria-busy={loading || upcomingEventsLoading}
         className="admin-metric-grid"
       >
@@ -383,7 +495,7 @@ function AdminDashboardPage() {
             stylePreset="minimal"
             timeframe=""
             title="Events in catalogue"
-            value={loadError || !pagination ? '—' : formatCount(pagination.total)}
+            value={loadError ? '—' : formatCount(events.length)}
           />
         )}
         {!loading && (
@@ -403,6 +515,148 @@ function AdminDashboardPage() {
           />
         )}
       </div>
+
+      <section className="admin-inventory" aria-labelledby="inventory-heading">
+        <header className="admin-inventory__heading">
+          <div>
+            <h2 className="section-heading" id="inventory-heading">Event inventory</h2>
+           
+          </div>
+          {!loading && !loadError && (
+            <span className="admin-inventory__count" aria-live="polite">
+              {filteredEvents.length} of {events.length} events
+            </span>
+          )}
+        </header>
+
+        <div className="admin-event-filters">
+          <label className="admin-event-search" htmlFor="admin-event-search">
+            <Search aria-hidden="true" size={19} />
+            <input
+              autoComplete="off"
+              id="admin-event-search"
+              onChange={(event) => updateFilter('search', event.target.value)}
+              placeholder="Search event, code, venue, city or category"
+              type="search"
+              value={filters.search}
+            />
+          </label>
+
+          <Select
+            label="Sort by"
+            icon={<ArrowDownWideNarrow aria-hidden="true" size={16} />}
+            onChange={(event) => {
+              setSortBy(event.target.value as EventSort)
+              setPage(1)
+            }}
+            options={[
+              { value: 'newest', label: 'Recently added' },
+              { value: 'soonest', label: 'Event date: soonest' },
+              { value: 'price-low', label: 'Price: low to high' },
+              { value: 'price-high', label: 'Price: high to low' },
+              { value: 'name', label: 'Name: A to Z' },
+            ]}
+            value={sortBy}
+          />
+
+          <div className="admin-event-filters__grid">
+            <Select
+              label="Location"
+              icon={<MapPin aria-hidden="true" size={16} />}
+              onChange={(event) => updateFilter('city', event.target.value)}
+              options={cities.map((city) => ({ value: city, label: city }))}
+              placeholder="All locations"
+              value={filters.city}
+            />
+            <Select
+              label="Category"
+              icon={<Tag aria-hidden="true" size={16} />}
+              onChange={(event) => updateFilter('category', event.target.value)}
+              options={categories.map((category) => ({ value: category, label: category }))}
+              placeholder="All categories"
+              value={filters.category}
+            />
+            <Select
+              label="Status"
+              onChange={(event) => updateFilter('status', event.target.value)}
+              options={[
+                { value: 'Upcoming', label: 'Upcoming' },
+                { value: 'Past', label: 'Past' },
+                { value: 'Sold out', label: 'Sold out' },
+              ]}
+              placeholder="All statuses"
+              value={filters.status}
+            />
+
+            <fieldset className="dashboard-control admin-date-control">
+              <legend className="dashboard-control__label">
+                <CalendarDays aria-hidden="true" size={16} />
+                Event date
+              </legend>
+              <div className="admin-date-control__fields">
+                <label htmlFor="admin-date-from">
+                  <span>From</span>
+                  <input
+                    className="dashboard-control__field"
+                    id="admin-date-from"
+                    max={filters.dateTo || undefined}
+                    onChange={(event) => updateFilter('dateFrom', event.target.value)}
+                    type="date"
+                    value={filters.dateFrom}
+                  />
+                </label>
+                <label htmlFor="admin-date-to">
+                  <span>To</span>
+                  <input
+                    className="dashboard-control__field"
+                    id="admin-date-to"
+                    min={filters.dateFrom || undefined}
+                    onChange={(event) => updateFilter('dateTo', event.target.value)}
+                    type="date"
+                    value={filters.dateTo}
+                  />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="dashboard-control admin-price-control">
+              <legend className="dashboard-control__label">
+                <CircleDollarSign aria-hidden="true" size={16} />
+                Ticket price
+                <span className="admin-price-control__range">
+                  {formatAmount(displayedPriceRange[0])} – {formatAmount(displayedPriceRange[1])}
+                </span>
+              </legend>
+              <RangeSlider
+                aria-label="Ticket price range"
+                className="dashboard-price-slider"
+                formatValue={(value) => formatAmount(value)}
+                isDisabled={loading || events.length === 0}
+                maxValue={maximumPrice}
+                minValue={0}
+                onChange={updatePriceRange}
+                step={maximumPrice <= 100 ? 1 : maximumPrice <= 500 ? 5 : 10}
+                showTooltip={false}
+                value={displayedPriceRange}
+              />
+            </fieldset>
+
+            <Button
+              className="admin-filter-reset"
+              disabled={!hasActiveFilters}
+              onClick={() => {
+                setFilters(initialFilters)
+                setPriceRange(null)
+                setSortBy('newest')
+                setPage(1)
+              }}
+              variant="secondary"
+            >
+              Clear filters
+            </Button>
+          </div>
+        </div>
+      </section>
 
       {upcomingEventsError && (
         <div className="admin-feedback admin-feedback--error">
@@ -444,19 +698,27 @@ function AdminDashboardPage() {
         </div>
       )}
 
-      {!loading && !loadError && events.length === 0 && (
+      {!loading && !loadError && filteredEvents.length === 0 && (
         <div className="admin-empty-state surface-card">
           <h2 className="section-heading">
-            {pagination?.total ? 'No events on this page' : 'No events yet'}
+            {events.length ? 'No events match these filters' : 'No events yet'}
           </h2>
           <p className="body-small">
-            {pagination?.total
-              ? 'Return to the previous page to continue managing events.'
+            {events.length
+              ? 'Try a different search, adjust your filters, or clear them to see the full catalogue.'
               : 'Create the first event to start building the catalogue.'}
           </p>
-          {pagination?.total ? (
-            <Button onClick={() => setPage((currentPage) => currentPage - 1)}>
-              Previous page
+          {events.length ? (
+            <Button
+              onClick={() => {
+                setFilters(initialFilters)
+                setPriceRange(null)
+                setSortBy('newest')
+                setPage(1)
+              }}
+              variant="secondary"
+            >
+              Clear filters
             </Button>
           ) : (
             <Link className="primary-button" to="/admin/events/new">
@@ -466,7 +728,7 @@ function AdminDashboardPage() {
         </div>
       )}
 
-      {!loading && !loadError && events.length > 0 && (
+      {!loading && !loadError && filteredEvents.length > 0 && (
         <>
           <div className="admin-event-table-wrap">
             <table className="admin-event-table">
@@ -483,7 +745,7 @@ function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {events.map((event) => {
+                {pageEvents.map((event) => {
                   const status = getEventStatus(event)
                   return (
                     <tr key={event.id}>
@@ -528,7 +790,7 @@ function AdminDashboardPage() {
           </div>
 
           <div className="admin-event-cards">
-            {events.map((event) => {
+            {pageEvents.map((event) => {
               const status = getEventStatus(event)
               return (
                 <article className="admin-event-card surface-card" key={event.id}>

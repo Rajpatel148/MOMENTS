@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
+  ArrowDownWideNarrow,
   CalendarDays,
   CircleDollarSign,
   Bookmark,
@@ -8,12 +9,13 @@ import {
   Search,
   Tag,
 } from "lucide-react";
-import {  useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useBookmarks } from "../bookmarks/BookmarkContext";
 import AppLoader from "../components/common/AppLoader";
 import EventCard from "../components/events/EventCard";
 import { RangeSlider } from "../components/base/slider/slider";
+import { Select } from "../components/ui/Select";
 import { ToggleGroup } from "../components/ui/ToggleGroup";
 import { getApiErrorMessage } from "../services/apiClient";
 import { listAllEvents, type EventRecord } from "../services/eventService";
@@ -31,8 +33,8 @@ interface DashboardFilters {
 }
 
 type PriceRange = [number, number];
-type OpenFilter = "location" | "date" | "price" | "category" | null;
 type EventScope = "all" | "bookmarked";
+type EventSort = "newest" | "soonest" | "price-low" | "price-high" | "name";
 
 const initialFilters: DashboardFilters = {
   search: "",
@@ -47,26 +49,6 @@ function getLocalDateInputValue(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
-}
-
-function getDateFilterLabel(dateFrom: string, dateTo: string) {
-  if (!dateFrom && !dateTo) {
-    return "DATE";
-  }
-
-  const formatter = new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-  const formatDate = (value: string) =>
-    formatter.format(new Date(`${value}T00:00:00`));
-
-  if (dateFrom && dateTo) {
-    return `${formatDate(dateFrom)} – ${formatDate(dateTo)}`;
-  }
-  return dateFrom
-    ? `FROM ${formatDate(dateFrom)}`
-    : `UNTIL ${formatDate(dateTo)}`;
 }
 
 function DashboardPage() {
@@ -86,7 +68,7 @@ function DashboardPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [filters, setFilters] = useState(initialFilters);
   const [priceRange, setPriceRange] = useState<PriceRange | null>(null);
-  const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
+  const [sortBy, setSortBy] = useState<EventSort>("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const [eventScope, setEventScope] = useState<EventScope>("all");
 
@@ -175,12 +157,43 @@ function DashboardPage() {
     });
   }, [bookmarkIds, eventScope, events, filters, priceRange]);
 
+  const sortedEvents = useMemo(() => {
+    const sorted = [...visibleEvents];
+    const collator = new Intl.Collator(undefined, {
+      sensitivity: "base",
+      numeric: true,
+    });
+
+    sorted.sort((left, right) => {
+      switch (sortBy) {
+        case "soonest":
+          return (
+            new Date(left.dateTime).getTime() - new Date(right.dateTime).getTime()
+          );
+        case "price-low":
+          return Number(left.ticketPrice) - Number(right.ticketPrice);
+        case "price-high":
+          return Number(right.ticketPrice) - Number(left.ticketPrice);
+        case "name":
+          return collator.compare(left.name, right.name);
+        case "newest":
+        default:
+          return (
+            new Date(right.createdAt).getTime() -
+            new Date(left.createdAt).getTime()
+          );
+      }
+    });
+
+    return sorted;
+  }, [sortBy, visibleEvents]);
+
   const pageCount = Math.max(
     1,
-    Math.ceil(visibleEvents.length / EVENTS_PER_PAGE),
+    Math.ceil(sortedEvents.length / EVENTS_PER_PAGE),
   );
   const pageStartIndex = (currentPage - 1) * EVENTS_PER_PAGE;
-  const pageEvents = visibleEvents.slice(
+  const pageEvents = sortedEvents.slice(
     pageStartIndex,
     pageStartIndex + EVENTS_PER_PAGE,
   );
@@ -211,10 +224,6 @@ function DashboardPage() {
     setCurrentPage(1);
   }
 
-  function toggleFilter(filter: Exclude<OpenFilter, null>) {
-    setOpenFilter((current) => (current === filter ? null : filter));
-  }
-
   function chooseEventScope(scope: EventScope) {
     if (scope === "bookmarked" && !user) {
       navigate("/login", { state: { from: location } });
@@ -231,13 +240,8 @@ function DashboardPage() {
   const hasActiveFilters =
     Object.values(filters).some((value) => value !== "") ||
     priceRange !== null ||
-    eventScope !== "all";
-  const locationLabel = filters.city.trim() || "LOCATION";
-  const dateLabel = getDateFilterLabel(filters.dateFrom, filters.dateTo);
-  const categoryLabel = filters.category || "CATEGORY";
-  const priceLabel = priceRange
-    ? `${formatAmount(displayedPriceRange[0])} – ${formatAmount(displayedPriceRange[1])}`
-    : "PRICE";
+    eventScope !== "all" ||
+    sortBy !== "newest";
 
   return (
     <div className="user-page user-dashboard">
@@ -298,15 +302,7 @@ function DashboardPage() {
           value={eventScope}
         />
 
-        <form
-          className="dashboard-filters surface-card"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setOpenFilter(null);
-            }
-          }}
-          onSubmit={(event) => event.preventDefault()}
-        >
+        <div className="dashboard-filters surface-card">
           <div className="dashboard-filter-toolbar">
             <label className="dashboard-search" htmlFor="event-search">
               <Search aria-hidden="true" size={22} strokeWidth={1.8} />
@@ -320,204 +316,118 @@ function DashboardPage() {
               />
             </label>
 
-            <div className="dashboard-filter-options">
-              <div className="dashboard-filter">
-                <button
-                  aria-label={`Location filter${filters.city ? `: ${filters.city}` : ""}`}
-                  aria-controls="location-filter-panel"
-                  aria-expanded={openFilter === "location"}
-                  className="dashboard-filter__trigger"
-                  id="location-filter-trigger"
-                  onClick={() => toggleFilter("location")}
-                  type="button"
-                >
-                  <MapPin aria-hidden="true" size={20} strokeWidth={1.8} />
-                  <span>{locationLabel}</span>
-                </button>
-                <div
-                  aria-labelledby="location-filter-trigger"
-                  className="dashboard-filter__panel"
-                  hidden={openFilter !== "location"}
-                  id="location-filter-panel"
-                >
-                  <label htmlFor="event-city">Location</label>
-                  <select
-                    className="dashboard-filter__select"
-                    id="event-city"
-                    onChange={(event) => {
-                      updateFilter("city", event.target.value);
-                      setOpenFilter(null);
-                    }}
-                    value={filters.city}
-                  >
-                    <option value="">All locations</option>
-                    {cities.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="dashboard-filter">
-                <button
-                  aria-label={`Date filter: ${dateLabel}`}
-                  aria-controls="date-filter-panel"
-                  aria-expanded={openFilter === "date"}
-                  className="dashboard-filter__trigger"
-                  id="date-filter-trigger"
-                  onClick={() => toggleFilter("date")}
-                  type="button"
-                >
-                  <CalendarDays
-                    aria-hidden="true"
-                    size={10}
-                    strokeWidth={1.8}
-                  />
-                  <span>{dateLabel}</span>
-                </button>
-                <div
-                  aria-labelledby="date-filter-trigger"
-                  className="dashboard-filter__panel dashboard-filter__panel--date"
-                  hidden={openFilter !== "date"}
-                  id="date-filter-panel"
-                >
-                  <label>
-                    <span>From</span>
-                    <input
-                      id="event-date-from"
-                      max={filters.dateTo || undefined}
-                      min={minimumFilterDate}
-                      onChange={(event) =>
-                        updateFilter("dateFrom", event.target.value)
-                      }
-                      type="date"
-                      value={filters.dateFrom}
-                    />
-                  </label>
-                  <label>
-                    <span>To</span>
-                    <input
-                      id="event-date-to"
-                      min={
-                        filters.dateFrom > minimumFilterDate
-                          ? filters.dateFrom
-                          : minimumFilterDate
-                      }
-                      onChange={(event) =>
-                        updateFilter("dateTo", event.target.value)
-                      }
-                      type="date"
-                      value={filters.dateTo}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="dashboard-filter">
-                <button
-                  aria-label={`Price filter: ${priceLabel}`}
-                  aria-controls="price-filter-panel"
-                  aria-expanded={openFilter === "price"}
-                  className="dashboard-filter__trigger"
-                  id="price-filter-trigger"
-                  onClick={() => toggleFilter("price")}
-                  type="button"
-                >
-                  <CircleDollarSign
-                    aria-hidden="true"
-                    size={20}
-                    strokeWidth={1.8}
-                  />
-                  <span>{priceLabel}</span>
-                </button>
-                <div
-                  aria-labelledby="price-filter-trigger"
-                  className="dashboard-filter__panel dashboard-filter__panel--price"
-                  hidden={openFilter !== "price"}
-                  id="price-filter-panel"
-                >
-                  <RangeSlider
-                    aria-label="Price range"
-                    className="dashboard-price-slider"
-                    formatValue={(value) => formatAmount(value)}
-                    isDisabled={loading || events.length === 0}
-                    label="Price range"
-                    maxValue={maximumPrice}
-                    minValue={0}
-                    onChange={updatePriceRange}
-                    step={
-                      maximumPrice <= 100 ? 1 : maximumPrice <= 500 ? 5 : 10
-                    }
-                    value={displayedPriceRange}
-                  />
-                  <div
-                    className="dashboard-price-range__values"
-                    aria-hidden="true"
-                  >
-                    <span>{formatAmount(displayedPriceRange[0])}</span>
-                    <span>{formatAmount(displayedPriceRange[1])}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="dashboard-filter">
-                <button
-                  aria-label={`Category filter${filters.category ? `: ${filters.category}` : ""}`}
-                  aria-controls="category-filter-panel"
-                  aria-expanded={openFilter === "category"}
-                  className="dashboard-filter__trigger"
-                  id="category-filter-trigger"
-                  onClick={() => toggleFilter("category")}
-                  type="button"
-                >
-                  <Tag aria-hidden="true" size={20} strokeWidth={1.8} />
-                  <span>{categoryLabel}</span>
-                </button>
-                <div
-                  aria-labelledby="category-filter-trigger"
-                  className="dashboard-filter__panel"
-                  hidden={openFilter !== "category"}
-                  id="category-filter-panel"
-                >
-                  <label htmlFor="event-category">Category</label>
-                  <select
-                    className="dashboard-filter__select"
-                    id="event-category"
-                    onChange={(event) => {
-                      updateFilter("category", event.target.value);
-                      setOpenFilter(null);
-                    }}
-                    value={filters.category}
-                  >
-                    <option value="">All categories</option>
-                    {categories.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <button
-                className="secondary-button dashboard-reset"
-                disabled={!hasActiveFilters}
-                onClick={() => {
-                  setFilters(initialFilters);
-                  setPriceRange(null);
-                  setOpenFilter(null);
-                  setEventScope("all");
-                  setCurrentPage(1);
-                }}
-                type="button"
-              >
-                Clear filters
-              </button>
-            </div>
+            <Select
+              label="Sort by"
+              icon={<ArrowDownWideNarrow aria-hidden="true" size={16} />}
+              onChange={(event) => {
+                setSortBy(event.target.value as EventSort);
+                setCurrentPage(1);
+              }}
+              options={[
+                { value: "newest", label: "Recently added" },
+                { value: "soonest", label: "Date: soonest" },
+                { value: "price-low", label: "Price: low to high" },
+                { value: "price-high", label: "Price: high to low" },
+                { value: "name", label: "Name: A to Z" },
+              ]}
+              value={sortBy}
+            />
           </div>
-        </form>
+
+          <div className="dashboard-filter-options">
+            <Select
+              label="Location"
+              icon={<MapPin aria-hidden="true" size={16} />}
+              onChange={(event) => updateFilter("city", event.target.value)}
+              options={cities.map((city) => ({ value: city, label: city }))}
+              placeholder="All locations"
+              value={filters.city}
+            />
+
+            <Select
+              label="Category"
+              icon={<Tag aria-hidden="true" size={16} />}
+              onChange={(event) => updateFilter("category", event.target.value)}
+              options={categories.map((category) => ({
+                value: category,
+                label: category,
+              }))}
+              placeholder="All categories"
+              value={filters.category}
+            />
+
+            <fieldset className="dashboard-control dashboard-date-control">
+              <legend className="dashboard-control__label">
+                <CalendarDays aria-hidden="true" size={16} />
+                Event date
+              </legend>
+              <div className="dashboard-date-control__fields">
+                <label htmlFor="event-date-from">
+                  <span>From</span>
+                  <input
+                    className="dashboard-control__field"
+                    id="event-date-from"
+                    max={filters.dateTo || undefined}
+                    min={minimumFilterDate}
+                    onChange={(event) =>
+                      updateFilter("dateFrom", event.target.value)
+                    }
+                    type="date"
+                    value={filters.dateFrom}
+                  />
+                </label>
+                <label htmlFor="event-date-to">
+                  <span>To</span>
+                  <input
+                    className="dashboard-control__field"
+                    id="event-date-to"
+                    min={filters.dateFrom || minimumFilterDate}
+                    onChange={(event) => updateFilter("dateTo", event.target.value)}
+                    type="date"
+                    value={filters.dateTo}
+                  />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="dashboard-control dashboard-price-control">
+              <legend className="dashboard-control__label">
+                <CircleDollarSign aria-hidden="true" size={16} />
+                Ticket price
+                <span className="dashboard-price-control__range">
+                  {formatAmount(displayedPriceRange[0])} – {formatAmount(displayedPriceRange[1])}
+                </span>
+              </legend>
+              <RangeSlider
+                aria-label="Price range"
+                className="dashboard-price-slider"
+                formatValue={(value) => formatAmount(value)}
+                isDisabled={loading || events.length === 0}
+                maxValue={maximumPrice}
+                minValue={0}
+                onChange={updatePriceRange}
+                step={maximumPrice <= 100 ? 1 : maximumPrice <= 500 ? 5 : 10}
+                showTooltip={false}
+                value={displayedPriceRange}
+              />
+            </fieldset>
+
+            <button
+              className="dashboard-reset"
+              disabled={!hasActiveFilters}
+              onClick={() => {
+                setFilters(initialFilters);
+                setPriceRange(null);
+                setEventScope("all");
+                setSortBy("newest");
+                setCurrentPage(1);
+              }}
+              type="button"
+            >
+              Clear all
+            </button>
+          </div>
+        </div>
 
         {loading && (
           <div className="dashboard-loading" aria-busy="true">
@@ -591,6 +501,7 @@ function DashboardPage() {
                     setFilters(initialFilters);
                     setPriceRange(null);
                     setEventScope("all");
+                    setSortBy("newest");
                     setCurrentPage(1);
                   }}
                   type="button"

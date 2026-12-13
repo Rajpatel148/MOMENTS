@@ -142,7 +142,7 @@ function AccountPage() {
     .join(', ')
 
   return (
-    <section className="page-container section-spacing user-page account-page mt-5">
+    <section className="page-container section-spacing user-page account-page account-page--dark">
       <header className="account-page__heading">
         <div>
           <h1 className="page-heading">Account details</h1>

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import useLoader from '../hooks/useLoader'
 
 const baseURL = (
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'
@@ -10,6 +11,38 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 })
+
+const requestLoaders = new WeakMap<object, () => void>()
+
+apiClient.interceptors.request.use((config) => {
+  requestLoaders.set(config, useLoader.getState().beginLoading())
+  return config
+})
+
+function finishRequest(config?: object) {
+  if (!config) {
+    return
+  }
+
+  const finishLoading = requestLoaders.get(config)
+  if (finishLoading) {
+    requestLoaders.delete(config)
+    finishLoading()
+  }
+}
+
+apiClient.interceptors.response.use(
+  (response) => {
+    finishRequest(response.config)
+    return response
+  },
+  (error: unknown) => {
+    if (axios.isAxiosError(error)) {
+      finishRequest(error.config)
+    }
+    return Promise.reject(error)
+  },
+)
 
 export function setAuthorizationToken(token: string | null) {
   if (token) {

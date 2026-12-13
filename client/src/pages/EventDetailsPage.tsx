@@ -15,7 +15,6 @@ import { useBookmarks } from '../bookmarks/BookmarkContext'
 import EventArtwork from '../components/events/EventArtwork'
 import BookmarkButton from '../components/events/BookmarkButton'
 import Button from '../components/ui/Button'
-import useLoader from '../hooks/useLoader'
 import { getApiErrorMessage } from '../services/apiClient'
 import { createBooking } from '../services/bookingService'
 import { getEventById, type EventRecord } from '../services/eventService'
@@ -30,7 +29,6 @@ function EventDetailsPage() {
     loading: bookmarksLoading,
   } = useBookmarks()
   const navigate = useNavigate()
-  const { setIsLoading } = useLoader()
   const [event, setEvent] = useState<EventRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -66,7 +64,6 @@ function EventDetailsPage() {
       }
 
       setLoading(true)
-      setIsLoading(true)
       setErrorMessage('')
 
       try {
@@ -93,7 +90,6 @@ function EventDetailsPage() {
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false)
-          setIsLoading(false)
         }
       }
     }
@@ -101,9 +97,8 @@ function EventDetailsPage() {
     void loadEvent()
     return () => {
       controller.abort()
-      setIsLoading(false)
     }
-  }, [id, retryCount, setIsLoading])
+  }, [id, retryCount])
 
   const tickets = Number(quantity)
   const selectedTicketsAreValid =

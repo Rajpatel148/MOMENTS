@@ -3,6 +3,8 @@ import {
   CircleUserRound,
   Bookmark,
   Ticket,
+  LayoutDashboard,
+  Plus,
   type LucideIcon,
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -29,7 +31,10 @@ const navigation: Record<LayoutType, NavigationItem[]> = {
     { label: "My tickets", to: "/my-tickets", icon: Ticket },
     { label: "Account", to: "/account", icon: CircleUserRound },
   ],
-  admin: [],
+  admin: [
+    { label: "Dashboard", to: "/admin/dashboard", icon: LayoutDashboard },
+    { label: "Add event", to: "/admin/events/new", icon: Plus },
+  ],
 };
 
 function LogoutButton() {
@@ -134,6 +139,8 @@ function LayoutShell({ type }: { type: LayoutType }) {
     (location.pathname === "/login" || location.pathname === "/signup");
   const isEventDetailsPage =
     type === "user" && location.pathname.startsWith("/events/");
+  const isAccountPage = type === "user" && location.pathname === "/account";
+  const isAdminLayout = type === "admin";
   const brandPath =
     type === "public"
       ? "/"
@@ -146,7 +153,8 @@ function LayoutShell({ type }: { type: LayoutType }) {
       <header
         className={[
           isPublicAuthPage ? "public-auth-header" : "",
-          isEventDetailsPage ? "event-details-header" : "",
+          isEventDetailsPage || isAccountPage ? "event-details-header" : "",
+          isAdminLayout ? "admin-shell" : "",
           type === "user" ? "app-layout-header app-layout-header--user" : "",
         ]
           .filter(Boolean)
@@ -169,15 +177,20 @@ function LayoutShell({ type }: { type: LayoutType }) {
             MOMENTS
           </Link>
           <div
-            className={`flex flex-wrap items-center gap-base${type === "user" ? " app-layout-header__links" : ""}`}
+            className={`flex flex-wrap items-center gap-base${type !== "public" ? " app-layout-header__links" : ""}`}
           >
             {links.map((item) => {
               const isActive =
-                type === "user" &&
+              (type === "user" &&
                 (location.pathname === item.to ||
                   (item.to === "/dashboard" &&
                     (location.pathname.startsWith("/events/") ||
-                      location.pathname.startsWith("/booking/"))))
+                      location.pathname.startsWith("/booking/"))))) ||
+              (type === "admin" &&
+                (location.pathname === item.to ||
+                  (item.to === "/admin/dashboard" &&
+                    location.pathname.startsWith("/admin/events/") &&
+                    location.pathname !== "/admin/events/new")))
               const Icon = item.icon
 
               return (
@@ -186,7 +199,7 @@ function LayoutShell({ type }: { type: LayoutType }) {
                   className={
                     type === "public" && item.to === "/signup"
                       ? "secondary-button"
-                      : type === "user"
+                    : type !== "public"
                         ? `nav-link app-navigation__link${isActive ? " app-navigation__link--active" : ""}`
                         : "nav-link"
                   }
@@ -202,10 +215,10 @@ function LayoutShell({ type }: { type: LayoutType }) {
           </div>
         </nav>
       </header>
-      <main>
+      <main className={isAccountPage ? "app-main--account" : isAdminLayout ? "admin-main" : undefined}>
         <Outlet />
       </main>
-      {type !== "admin" && <AppFooter type={type} />}
+      {type !== "admin" && !isAccountPage && <AppFooter type={type} />}
     </>
   );
 }
