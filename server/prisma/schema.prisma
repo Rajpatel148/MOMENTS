@@ -40,6 +40,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   bookings  Booking[]
+  bookmarks EventBookmark[]
 
   @@index([city, state, country])
   @@map("users")
@@ -71,6 +72,7 @@ model Event {
   updatedAt       DateTime @updatedAt
 
   bookings        Booking[]
+  bookmarks       EventBookmark[]
 
   @@index([dateTime])
   @@index([category])
@@ -103,6 +105,20 @@ model Booking {
   @@index([eventId])
   @@index([status])
   @@map("bookings")
+}
+
+model EventBookmark {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  eventId   String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+  @@index([eventId])
+  @@map("event_bookmarks")
 }
 
 model RevokedToken {
