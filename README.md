@@ -27,7 +27,7 @@ A full-stack event discovery and ticket booking platform for browsing upcoming e
 
 MOMENTS separates public event discovery from role-specific workflows. Visitors can search and view upcoming events, while authenticated users can book seats, view paginated ticket history, cancel eligible bookings, and update their profile. Administrators can create, update, delete, and restock events.
 
-The backend protects business operations with JWT authentication, Zod/Prisma validation, role middleware, database transactions, and deterministic API responses. PostgreSQL stores users, events, bookings, and revoked JWT hashes.
+The backend protects business operations with JWT authentication, Zod/Prisma validation, role middleware, database transactions, and deterministic API responses. PostgreSQL stores users, events, event photos, bookings, and revoked JWT hashes.
 
 ## Live Demo
 
@@ -70,6 +70,7 @@ The backend protects business operations with JWT authentication, Zod/Prisma val
 - Delete events when no bookings exist
 - Add seats to an event
 - Include past events in admin event listings
+- Upload, replace, and remove event photos
 
 ### Engineering and API Behavior
 
@@ -228,6 +229,9 @@ All API routes are mounted below `/api`. Successful and unsuccessful responses u
 | `PUT` | `/api/events/:id` | Authenticated ADMIN | Update an event |
 | `DELETE` | `/api/events/:id` | Authenticated ADMIN | Delete an event without bookings |
 | `POST` | `/api/events/:id/add-seats` | Authenticated ADMIN | Increase event capacity |
+| `GET` | `/api/events/:id/photo` | Public | Retrieve an event photo |
+| `PUT` | `/api/events/:id/photo` | Authenticated ADMIN | Upload or replace a JPEG, PNG, or WebP photo (up to 4 MB; raw image body) |
+| `DELETE` | `/api/events/:id/photo` | Authenticated ADMIN | Remove an event photo |
 | `GET` | `/api/bookings/me` | Authenticated | List the signed-in user's bookings with pagination |
 | `POST` | `/api/bookings/:id/cancel` | Authenticated | Cancel an owned, confirmed, pre-event booking |
 
@@ -235,7 +239,7 @@ Event search and listing support `page` and `limit`. Event search also supports 
 
 ## Database Design
 
-The Prisma schema contains `User`, `Event`, `Booking`, and `RevokedToken` models. UUIDs identify users, events, and bookings. Email and event-code values are unique. Booking and event deletion restrictions prevent referential damage.
+The Prisma schema contains `User`, `Event`, `EventPhoto`, `Booking`, and `RevokedToken` models. UUIDs identify users, events, and bookings. Email and event-code values are unique. Photo binary data and its media type are stored separately from event list results in PostgreSQL; the event stores a photo update timestamp for cache-busted image URLs. Booking and event deletion restrictions prevent referential damage.
 
 ```mermaid
 erDiagram
@@ -263,6 +267,14 @@ erDiagram
         decimal ticketPrice
         int totalSeats
         int availableSeats
+        datetime photoUpdatedAt
+    }
+
+    EVENT_PHOTO {
+        uuid eventId PK, FK
+        string mimeType
+        bytes data
+        datetime updatedAt
     }
 
     BOOKING {
@@ -284,6 +296,7 @@ erDiagram
 
     USER ||--o{ BOOKING : creates
     EVENT ||--o{ BOOKING : receives
+    EVENT ||--o| EVENT_PHOTO : has
 ```
 
 ## Authentication & Authorization

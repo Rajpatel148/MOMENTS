@@ -70,14 +70,27 @@ model Event {
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  photoUpdatedAt  DateTime?
 
   bookings        Booking[]
   bookmarks       EventBookmark[]
+  photo           EventPhoto?
 
   @@index([dateTime])
   @@index([category])
   @@index([city, state, country])
   @@map("events")
+}
+
+model EventPhoto {
+  eventId   String   @id @db.Uuid
+  mimeType  String   @db.VarChar(32)
+  data      Bytes    @db.ByteA
+  updatedAt DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("event_photos")
 }
 
 // ------------------------------------

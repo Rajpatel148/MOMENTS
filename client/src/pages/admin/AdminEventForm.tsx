@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
-import type { EventRecord } from '../../services/eventService'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ImagePlus, Trash2, Upload } from 'lucide-react'
+import { getEventPhotoUrl, type EventRecord } from '../../services/eventService'
 import type { AdminEventInput } from '../../services/adminEventService'
 import Button from '../../components/ui/Button'
 import TextInput from '../../components/ui/TextInput'
@@ -10,7 +11,11 @@ interface AdminEventFormProps {
   event?: EventRecord
   submitLabel: string
   submitting: boolean
-  onSubmit: (input: AdminEventInput) => Promise<void>
+  onSubmit: (
+    input: AdminEventInput,
+    photo: File | null,
+    removePhoto: boolean,
+  ) => Promise<void>
 }
 
 function toLocalDateTime(value?: string) {
@@ -34,10 +39,54 @@ function AdminEventForm({
   onSubmit,
 }: AdminEventFormProps) {
   const [validationMessage, setValidationMessage] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [removePhoto, setRemovePhoto] = useState(false)
+  const [photoError, setPhotoError] = useState('')
+  const [photoPreview, setPhotoPreview] = useState('')
+  const existingPhotoUrl = event ? getEventPhotoUrl(event) : undefined
+
+  useEffect(() => {
+    if (!photo) {
+      setPhotoPreview(removePhoto ? '' : existingPhotoUrl ?? '')
+      return
+    }
+
+    const previewUrl = URL.createObjectURL(photo)
+    setPhotoPreview(previewUrl)
+    return () => URL.revokeObjectURL(previewUrl)
+  }, [existingPhotoUrl, photo, removePhoto])
+
+  function handlePhotoChange(file?: File) {
+    setPhotoError('')
+    if (!file) {
+      return
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setPhoto(null)
+      setRemovePhoto(false)
+      setPhotoError('Choose a JPEG, PNG, or WebP image.')
+      return
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setPhoto(null)
+      setRemovePhoto(false)
+      setPhotoError('Image must be 4 MB or smaller.')
+      return
+    }
+
+    setPhoto(file)
+    setRemovePhoto(false)
+    setValidationMessage('')
+  }
 
   async function handleSubmit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault()
     setValidationMessage('')
+
+    if (photoError) {
+      return
+    }
 
     const formData = new FormData(formEvent.currentTarget)
     const eventCode = String(formData.get('eventCode') ?? '').trim()
@@ -107,7 +156,7 @@ function AdminEventForm({
       country,
       ticketPrice,
       totalSeats,
-    })
+    }, photo, removePhoto)
   }
 
   return (
@@ -184,6 +233,78 @@ function AdminEventForm({
           type="number"
         />
       </fieldset>
+
+      <section className="admin-photo-field" aria-labelledby="event-photo-heading">
+        <div className="admin-photo-field__heading">
+          <div>
+            <h2 id="event-photo-heading">Event photo</h2>
+            <p>Upload a photo for the event cards and details page.</p>
+          </div>
+          <span className="admin-photo-field__optional">Optional</span>
+        </div>
+
+        <div className="admin-photo-field__body">
+          {photoPreview ? (
+            <img
+              alt={photo ? `Preview of ${photo.name}` : `Current photo for ${event?.name ?? 'event'}`}
+              className="admin-photo-field__preview"
+              src={photoPreview}
+            />
+          ) : (
+            <div className="admin-photo-field__placeholder" aria-hidden="true">
+              <ImagePlus size={30} />
+              <span>No photo selected</span>
+            </div>
+          )}
+
+          <div className="admin-photo-field__actions">
+            <label className="admin-photo-field__choose">
+              <Upload aria-hidden="true" size={16} />
+              <span>{photoPreview ? 'Choose another photo' : 'Choose photo'}</span>
+              <input
+                accept="image/jpeg,image/png,image/webp"
+                disabled={submitting}
+                onChange={(inputEvent) => handlePhotoChange(inputEvent.currentTarget.files?.[0])}
+                type="file"
+              />
+            </label>
+            {(photo || existingPhotoUrl) && (
+              <button
+                className="admin-photo-field__remove"
+                disabled={submitting}
+                onClick={() => {
+                  setPhotoError('')
+                  if (photo) {
+                    setPhoto(null)
+                    setRemovePhoto(false)
+                  } else if (removePhoto) {
+                    setRemovePhoto(false)
+                  } else {
+                    setRemovePhoto(true)
+                  }
+                }}
+                type="button"
+              >
+                <Trash2 aria-hidden="true" size={15} />
+                <span>
+                  {photo
+                    ? 'Discard selection'
+                    : removePhoto
+                      ? 'Keep current photo'
+                      : 'Remove current photo'}
+                </span>
+              </button>
+            )}
+            <p className="admin-photo-field__help">JPEG, PNG, or WebP · up to 4 MB</p>
+          </div>
+        </div>
+
+        {photoError && (
+          <p className="field-message field-message--error" role="alert">
+            {photoError}
+          </p>
+        )}
+      </section>
 
       {validationMessage && (
         <p className="field-message field-message--error" role="alert">

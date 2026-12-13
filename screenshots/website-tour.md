@@ -88,4 +88,4 @@ The dashboard shows catalogue and upcoming-event counts plus the event inventory
 **Screens:** `/admin/events/new`, `/admin/events/:id/edit`  
 **Who can use it:** Administrators
 
-Create an event by providing its unique code, name, venue, category, date and time, city, state or province, country, ticket price, and total seats. Use the edit action on an existing event to update its details. Seat availability is managed separately through bookings and the add-seats action.
+Create an event by providing its unique code, name, venue, category, date and time, city, state or province, country, ticket price, and total seats. An optional JPEG, PNG, or WebP event photo can be uploaded, previewed, replaced, or removed (up to 4 MB). Use the edit action on an existing event to update its details. Seat availability is managed separately through bookings and the add-seats action.

@@ -6,7 +6,9 @@ import AppLoader from '../../components/common/AppLoader'
 import Button from '../../components/ui/Button'
 import {
   createAdminEvent,
+  removeAdminEventPhoto,
   updateAdminEvent,
+  uploadAdminEventPhoto,
   type AdminEventInput,
 } from '../../services/adminEventService'
 import { getApiErrorMessage } from '../../services/apiClient'
@@ -73,7 +75,11 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
     return () => controller.abort()
   }, [handleAdminApiError, id, mode, retryCount])
 
-  async function handleSubmit(input: AdminEventInput) {
+  async function handleSubmit(
+    input: AdminEventInput,
+    photo: File | null,
+    removePhoto: boolean,
+  ) {
     if (submittingRef.current) {
       return
     }
@@ -82,6 +88,14 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
     setSubmitting(true)
 
     try {
+      if (mode === 'edit' && id && (photo || removePhoto)) {
+        if (photo) {
+          await uploadAdminEventPhoto(id, photo)
+        } else {
+          await removeAdminEventPhoto(id)
+        }
+      }
+
       let savedEvent: EventRecord
       if (mode === 'create') {
         savedEvent = await createAdminEvent(input)
@@ -90,6 +104,21 @@ function AdminEventFormPage({ mode }: { mode: EventFormMode }) {
       } else {
         toast.error('This event cannot be updated without its database ID.')
         return
+      }
+
+      if (mode === 'create' && photo) {
+        try {
+          await uploadAdminEventPhoto(savedEvent.id, photo)
+        } catch (error) {
+          if (!handleAdminApiError(error)) {
+            const message = getApiErrorMessage(error, 'The event photo could not be uploaded.')
+            toast.error(`Event created, but the photo was not saved: ${message}`)
+            navigate(`/admin/events/${encodeURIComponent(savedEvent.id)}/edit`, {
+              replace: true,
+            })
+          }
+          return
+        }
       }
 
       const action = mode === 'create' ? 'created' : 'updated'

@@ -15,6 +15,20 @@ export interface EventRecord {
   availableSeats: number
   createdAt: string
   updatedAt: string
+  photoUpdatedAt?: string | null
+}
+
+export function getEventPhotoUrl(
+  event: Pick<EventRecord, 'id' | 'photoUpdatedAt'>,
+) {
+  if (!event.photoUpdatedAt) {
+    return undefined
+  }
+
+  return apiClient.getUri({
+    url: `/events/${encodeURIComponent(event.id)}/photo`,
+    params: { v: new Date(event.photoUpdatedAt).getTime() },
+  })
 }
 
 export interface EventPagination {

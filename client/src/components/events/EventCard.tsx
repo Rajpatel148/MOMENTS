@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import BookmarkButton from './BookmarkButton'
-import type { EventRecord } from '../../services/eventService'
+import { getEventPhotoUrl, type EventRecord } from '../../services/eventService'
 import {
   formatAmount,
   formatDateTime,
@@ -26,6 +26,7 @@ function EventCard({
   const { status, user } = useAuth()
 
   const fallbackImage = '/images/benefits/image.png'
+  const image = event.image || getEventPhotoUrl(event) || fallbackImage
 
   const eventPath =
     status === 'authenticated' && user
@@ -56,7 +57,7 @@ function EventCard({
           className="absolute inset-0 block"
         >
           <img
-            src={event.image || fallbackImage}
+            src={image}
             alt={event.name}
             onError={(e) => {
               e.currentTarget.onerror = null

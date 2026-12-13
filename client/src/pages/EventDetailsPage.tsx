@@ -17,7 +17,7 @@ import BookmarkButton from '../components/events/BookmarkButton'
 import Button from '../components/ui/Button'
 import { getApiErrorMessage } from '../services/apiClient'
 import { createBooking } from '../services/bookingService'
-import { getEventById, type EventRecord } from '../services/eventService'
+import { getEventById, getEventPhotoUrl, type EventRecord } from '../services/eventService'
 import { formatAmount, formatDateTime } from '../utils/formatters'
 import './userPages.css'
 
@@ -232,7 +232,7 @@ function EventDetailsPage() {
               <EventArtwork
                 category={event.category}
                 city={event.city}
-                image="/images/benefits/image.png"
+                image={getEventPhotoUrl(event) ?? '/images/benefits/image.png'}
                 imageOnly
                 name={event.name}
                 tone="dark"

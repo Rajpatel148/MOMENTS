@@ -69,3 +69,21 @@ export async function addEventSeats(id: string, seats: number) {
 
   return unwrapResponse(data, 'Seats could not be added.')
 }
+
+export async function uploadAdminEventPhoto(id: string, photo: File) {
+  const { data } = await apiClient.put<
+    ApiResponse<{ eventId: string; photoUpdatedAt: string }>
+  >(`/events/${encodeURIComponent(id)}/photo`, photo, {
+    headers: { 'Content-Type': photo.type },
+  })
+
+  return unwrapResponse(data, 'The event photo could not be uploaded.')
+}
+
+export async function removeAdminEventPhoto(id: string) {
+  const { data } = await apiClient.delete<ApiResponse<boolean>>(
+    `/events/${encodeURIComponent(id)}/photo`,
+  )
+
+  return unwrapResponse(data, 'The event photo could not be removed.')
+}
